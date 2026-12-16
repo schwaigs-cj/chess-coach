@@ -7,11 +7,11 @@ export const theme = {
   accentText: '#ffffff',
   danger: '#e0604f',
   board: {
-    light: '#ebecd0',
-    dark: '#739552',
-    selected: 'rgba(255, 235, 59, 0.55)',
-    lastMove: 'rgba(255, 235, 59, 0.38)',
+    light: '#f0d9b5',
+    dark: '#b58863',
+    selected: 'rgba(20, 85, 30, 0.5)',
+    lastMove: 'rgba(155, 199, 0, 0.41)',
     check: 'rgba(224, 64, 48, 0.7)',
-    hint: 'rgba(0, 0, 0, 0.18)',
+    hint: 'rgba(20, 85, 30, 0.45)',
   },
 };
