@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { BoardArrows, MARK_COLOR, type Arrow, type Tone } from './BoardArrows';
 import { Piece } from './Piece';
 import { theme } from '../lib/theme';
 
@@ -13,9 +14,43 @@ type Props = {
   orientation?: Color;
   /** Side the user may move; omit to make the board read-only. */
   playerColor?: Color;
+  /** Stops all piece input (e.g. once the game is over). Planning marks still work. */
+  disabled?: boolean;
   lastMove?: { from: string; to: string };
   onMove?: (move: BoardMove) => void;
+  /** A move queued during the opponent's turn. Passing `onPremove` enables premoves. */
+  premove?: { from: string; to: string } | null;
+  onPremove?: (move: { from: Square; to: Square } | null) => void;
 };
+
+/**
+ * Whether a piece could ever travel from one square to another, ignoring what
+ * is in the way. Premoves are allowed to any such square, because the position
+ * will have changed by the time they are played.
+ */
+function reachable(type: PieceSymbol, color: Color, from: string, to: string) {
+  const df = to.charCodeAt(0) - from.charCodeAt(0);
+  const dr = Number(to[1]) - Number(from[1]);
+  const [adf, adr] = [Math.abs(df), Math.abs(dr)];
+  if (adf === 0 && adr === 0) return false;
+  switch (type) {
+    case 'p': {
+      const forward = color === 'w' ? 1 : -1;
+      const home = color === 'w' ? '2' : '7';
+      return (dr === forward && adf <= 1) || (df === 0 && dr === 2 * forward && from[1] === home);
+    }
+    case 'n':
+      return (adf === 1 && adr === 2) || (adf === 2 && adr === 1);
+    case 'b':
+      return adf === adr;
+    case 'r':
+      return adf === 0 || adr === 0;
+    case 'q':
+      return adf === adr || adf === 0 || adr === 0;
+    case 'k':
+      return Math.max(adf, adr) === 1 || (adr === 0 && adf === 2 && from[0] === 'e');
+  }
+}
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const SLIDE_MS = 240;
@@ -137,10 +172,119 @@ function PieceView({ piece, sq, orientation }: { piece: TrackedPiece; sq: number
 
 // ── Board ───────────────────────────────────────────────────────────────────
 
-export function Chessboard({ fen, size, orientation = 'w', playerColor, lastMove, onMove }: Props) {
+export function Chessboard({
+  fen,
+  size,
+  orientation = 'w',
+  playerColor,
+  disabled,
+  lastMove,
+  onMove,
+  premove,
+  onPremove,
+}: Props) {
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [selected, setSelected] = useState<Square | null>(null);
-  useEffect(() => setSelected(null), [fen]);
+
+  // Planning marks (web): right-click a square to highlight it, right-drag to
+  // draw an arrow. Shift, Alt and Ctrl pick other colours. A left click or a
+  // new position clears them.
+  const [marks, setMarks] = useState<Record<string, Tone>>({});
+  const [arrows, setArrows] = useState<Arrow[]>([]);
+  const [drag, setDrag] = useState<Arrow | null>(null);
+  const boardRef = useRef<React.ComponentRef<typeof View>>(null);
+  const geometry = useRef({ size, orientation });
+  geometry.current = { size, orientation };
+
+  const cancelPremove = useRef(() => {});
+  cancelPremove.current = () => {
+    if (premove) onPremove?.(null);
+  };
+
+  useEffect(() => {
+    // Keep a piece picked up during the opponent's turn selected once it's ours to move.
+    setSelected((sq) => (sq && chess.get(sq)?.color === playerColor ? sq : null));
+    setMarks((m) => (Object.keys(m).length ? {} : m));
+    setArrows((a) => (a.length ? [] : a));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fen]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = boardRef.current as unknown as HTMLElement | null;
+    if (!el) return;
+
+    const squareAt = (e: MouseEvent): string | null => {
+      const rect = el.getBoundingClientRect();
+      const cell = geometry.current.size / 8;
+      const col = Math.floor((e.clientX - rect.left) / cell);
+      const row = Math.floor((e.clientY - rect.top) / cell);
+      if (col < 0 || col > 7 || row < 0 || row > 7) return null;
+      const white = geometry.current.orientation === 'w';
+      return FILES[white ? col : 7 - col] + (white ? 8 - row : row + 1);
+    };
+    const toneOf = (e: MouseEvent): Tone =>
+      e.shiftKey ? 'green' : e.altKey ? 'blue' : e.ctrlKey ? 'alt' : 'default';
+
+    let start: { square: string; tone: Tone } | null = null;
+
+    const onDown = (e: MouseEvent) => {
+      if (e.button === 0 && !e.ctrlKey) {
+        setMarks((m) => (Object.keys(m).length ? {} : m));
+        setArrows((a) => (a.length ? [] : a));
+        return;
+      }
+      if (e.button !== 2 && !(e.button === 0 && e.ctrlKey)) return;
+      const square = squareAt(e);
+      if (!square) return;
+      e.preventDefault();
+      cancelPremove.current();
+      start = { square, tone: toneOf(e) };
+    };
+    const onMove = (e: MouseEvent) => {
+      if (!start) return;
+      const square = squareAt(e);
+      const from = start;
+      setDrag((d) => {
+        if (!square || square === from.square) return d ? null : d;
+        return d?.to === square ? d : { from: from.square, to: square, tone: from.tone };
+      });
+    };
+    const onUp = (e: MouseEvent) => {
+      if (!start) return;
+      const { square: from, tone } = start;
+      start = null;
+      setDrag(null);
+      const to = squareAt(e);
+      if (!to) return;
+      if (to === from) {
+        setMarks((m) => {
+          const next = { ...m };
+          if (next[from] === tone) delete next[from];
+          else next[from] = tone;
+          return next;
+        });
+      } else {
+        setArrows((list) => {
+          const same = list.find((a) => a.from === from && a.to === to);
+          const rest = list.filter((a) => a !== same);
+          return same?.tone === tone ? rest : [...rest, { from, to, tone }];
+        });
+      }
+    };
+    const onMenu = (e: MouseEvent) => e.preventDefault();
+
+    el.addEventListener('mousedown', onDown);
+    el.addEventListener('contextmenu', onMenu);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      el.removeEventListener('mousedown', onDown);
+      el.removeEventListener('contextmenu', onMenu);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
 
   const tracked = useRef<TrackedPiece[]>([]);
   const [, redraw] = useState(0);
@@ -154,10 +298,12 @@ export function Chessboard({ fen, size, orientation = 'w', playerColor, lastMove
     return () => clearTimeout(timer);
   }, [pieces]);
 
-  const canMove = playerColor !== undefined && chess.turn() === playerColor && !chess.isGameOver();
+  const active = playerColor !== undefined && !disabled && !chess.isGameOver();
+  const myTurn = active && chess.turn() === playerColor;
+  const premoving = active && !myTurn && onPremove !== undefined;
   const targets = useMemo(
-    () => (selected ? chess.moves({ square: selected, verbose: true }) : []),
-    [chess, selected],
+    () => (selected && myTurn ? chess.moves({ square: selected, verbose: true }) : []),
+    [chess, selected, myTurn],
   );
 
   const checkedKing = useMemo(() => {
@@ -172,7 +318,19 @@ export function Chessboard({ fen, size, orientation = 'w', playerColor, lastMove
   const files = orientation === 'w' ? FILES : [...FILES].reverse();
 
   function press(square: Square) {
-    if (!canMove) return;
+    if (premoving) {
+      const held = selected ? chess.get(selected) : undefined;
+      if (selected && held && reachable(held.type, held.color, selected, square)) {
+        onPremove?.({ from: selected, to: square });
+        setSelected(null);
+        return;
+      }
+      if (premove) onPremove?.(null);
+      const piece = chess.get(square);
+      setSelected(piece && piece.color === playerColor && square !== selected ? square : null);
+      return;
+    }
+    if (!myTurn) return;
     const target = targets.find((m) => m.to === square);
     if (target) {
       // Promotions auto-queen for now; a picker comes later.
@@ -184,7 +342,7 @@ export function Chessboard({ fen, size, orientation = 'w', playerColor, lastMove
   }
 
   return (
-    <View style={[styles.board, { width: size, height: size }]}>
+    <View ref={boardRef} style={[styles.board, { width: size, height: size }]}>
       {ranks.map((rank, r) => (
         <View key={rank} style={styles.row}>
           {files.map((file, f) => {
@@ -198,9 +356,11 @@ export function Chessboard({ fen, size, orientation = 'w', playerColor, lastMove
                 ? theme.board.check
                 : square === selected
                   ? theme.board.selected
-                  : lastMove && (square === lastMove.from || square === lastMove.to)
-                    ? theme.board.lastMove
-                    : null;
+                  : premove && (square === premove.from || square === premove.to)
+                    ? theme.board.premove
+                    : lastMove && (square === lastMove.from || square === lastMove.to)
+                      ? theme.board.lastMove
+                      : null;
             return (
               <Pressable
                 key={square}
@@ -214,6 +374,9 @@ export function Chessboard({ fen, size, orientation = 'w', playerColor, lastMove
                 }}
               >
                 {overlay && <View style={[StyleSheet.absoluteFill, { backgroundColor: overlay }]} />}
+                {marks[square] && (
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: MARK_COLOR[marks[square]] }]} />
+                )}
                 {f === 7 && (
                   <Text style={[styles.label, { color: labelColor, top: 2, right: 3, fontSize: sq * 0.18 }]}>
                     {rank}
@@ -256,6 +419,11 @@ export function Chessboard({ fen, size, orientation = 'w', playerColor, lastMove
           <PieceView key={piece.id} piece={piece} sq={sq} orientation={orientation} />
         ))}
       </View>
+      <BoardArrows
+        arrows={drag ? [...arrows.filter((a) => a.from !== drag.from || a.to !== drag.to), drag] : arrows}
+        size={size}
+        orientation={orientation}
+      />
     </View>
   );
 }

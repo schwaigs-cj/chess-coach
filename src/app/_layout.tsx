@@ -17,6 +17,9 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ title: 'Chess Coach' }} />
         <Stack.Screen name="placement" options={{ title: 'Find your level' }} />
         <Stack.Screen name="play" options={{ title: 'Play the bot' }} />
+        <Stack.Screen name="accounts" options={{ title: 'Linked accounts' }} />
+        <Stack.Screen name="games" options={{ title: 'Your games' }} />
+        <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
       </Stack>
     </AuthProvider>
