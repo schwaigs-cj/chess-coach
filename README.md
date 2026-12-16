@@ -50,20 +50,21 @@ npm run typecheck
 - `src/lib/train/` – spaced repetition, training log, Lichess puzzles
 - `supabase/` – database schema (row-level security) and server functions
 
-## Turning on accounts and the AI coach
+## Accounts and the AI coach
 
-The app runs in guest mode until these are set up. None of it has been run against a real
-project yet, so expect to shake out small issues the first time.
+The app is connected to the `blunder-buster` Supabase project through the two public values
+in `.env`, so sign-in works from a fresh clone. The database scripts in `supabase/migrations/`
+are applied there, and the `coach` and `delete-account` functions are deployed with the
+Anthropic key stored as a function secret. Sign-in and the coach have not been tried with a
+real account yet.
 
-1. Create a Supabase project and apply `supabase/migrations/`.
-2. Copy `.env.example` to `.env.local` and fill in the project URL and anon key.
-3. Enable email sign-in (and Sign in with Apple for iPhone) in the Supabase dashboard.
-4. Set the coach's key and deploy the functions:
+To use a different project: apply the migrations, put its URL and publishable key in
+`.env.local`, enable email sign-in (and Sign in with Apple for iPhone), then:
 
-   ```bash
-   npx supabase secrets set ANTHROPIC_API_KEY=...
-   npx supabase functions deploy coach delete-account
-   ```
+```bash
+npx supabase secrets set ANTHROPIC_API_KEY=YOUR_KEY --project-ref YOUR_PROJECT_REF
+npx supabase functions deploy coach delete-account --project-ref YOUR_PROJECT_REF
+```
 
 The coach does two jobs on two models, to keep the bill small:
 

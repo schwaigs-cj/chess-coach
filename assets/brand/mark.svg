@@ -1,10 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <g fill="none" stroke-width="88" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke="#F0604D" color="#F0604D">
-  <path d="M 252 380 A 96 96 0 1 1 416 448 C 378 486 348 512 348 590" />
-  <circle cx="348" cy="778" r="54" stroke="none" fill="currentColor" />
-  <path d="M 580 380 A 96 96 0 1 1 744 448 C 706 486 676 512 676 590" />
-  <circle cx="676" cy="778" r="54" stroke="none" fill="currentColor" /></g>
-    
-    <path d="M 150 694 L 874 524" stroke="#2ED3B0" stroke-width="76" />
-  </g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><g transform="translate(512 512) scale(0.98) translate(-512 -673)">
+  <path d="M 392 866 C 392 980 466 1040 512 1150 C 558 1040 632 980 632 866 Z" fill="#F0604D" />
+  <path d="M 448 866 C 448 940 488 980 512 1050 C 536 980 576 940 576 866 Z" fill="#F0C15C" />
+  <g fill="#F1F1F0">
+    <circle cx="512" cy="318" r="122" />
+    <rect x="384" y="440" width="256" height="52" rx="22" />
+    <path d="M 446 488 C 446 620 392 700 346 764 H 678 C 632 700 578 620 578 488 Z" />
+    <rect x="296" y="756" width="432" height="92" rx="30" />
+  </g></g></svg>

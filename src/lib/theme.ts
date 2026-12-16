@@ -2,8 +2,8 @@
  * Blunder Buster design tokens. The reference, with usage rules, is
  * docs/design-system.md; the logo is built by scripts/make-icons.mjs.
  *
- * Two brand colours carry the idea: `blunder` (coral) is the mistake,
- * `accent` (teal) is the fix. Coral is never used for actions.
+ * Two colours do the work: `accent` (teal) is the action and the fix,
+ * `blunder` (coral) is the mistake. Coral is never used for actions.
  */
 export const theme = {
   // Surfaces, darkest to lightest.

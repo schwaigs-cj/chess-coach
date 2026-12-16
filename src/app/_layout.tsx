@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { LaunchScreen } from '../components/LaunchScreen';
 import { Logo } from '../components/Logo';
 import { AuthProvider } from '../lib/auth';
 import { theme } from '../lib/theme';
@@ -33,6 +34,7 @@ export default function RootLayout() {
         <Stack.Screen name="train/endgame/[id]" options={{ title: 'Endgame' }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
       </Stack>
+      <LaunchScreen />
     </AuthProvider>
   );
 }

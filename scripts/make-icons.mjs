@@ -6,23 +6,25 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const INK = '#1E1C19'; // tile
 const SQUARE = '#27241F'; // the two lighter squares of the tile
-const BLUNDER = '#F0604D';
-const BUSTER = '#2ED3B0';
+const PAWN = '#F1F1F0';
+const FLAME = '#F0604D';
+const FLAME_CORE = '#F0C15C';
 
-// The mark on a 1024 grid: "??" (chess notation for a blunder) struck out.
-const question = (cx) => `
-  <path d="M ${cx - 96} 380 A 96 96 0 1 1 ${cx + 68} 448 C ${cx + 30} 486 ${cx} 512 ${cx} 590" />
-  <circle cx="${cx}" cy="778" r="54" stroke="none" fill="currentColor" />`;
-
-// The strike crosses the necks, so both hooks and both dots stay readable.
-const STRIKE = 'M 150 694 L 874 524';
-
-const mark = ({ blunder = BLUNDER, buster = BUSTER, gap = INK } = {}) => `
-  <g fill="none" stroke-width="88" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke="${blunder}" color="${blunder}">${question(348)}${question(676)}</g>
-    ${gap ? `<path d="${STRIKE}" stroke="${gap}" stroke-width="128" />` : ''}
-    <path d="${STRIKE}" stroke="${buster}" stroke-width="76" />
+// The mark on a 1024 grid: a pawn taking off like a rocket.
+const pawn = (fill) => `
+  <g fill="${fill}">
+    <circle cx="512" cy="318" r="122" />
+    <rect x="384" y="440" width="256" height="52" rx="22" />
+    <path d="M 446 488 C 446 620 392 700 346 764 H 678 C 632 700 578 620 578 488 Z" />
+    <rect x="296" y="756" width="432" height="92" rx="30" />
   </g>`;
+const flame = (outer, core) => `
+  <path d="M 392 866 C 392 980 466 1040 512 1150 C 558 1040 632 980 632 866 Z" fill="${outer}" />
+  ${core ? `<path d="M 448 866 C 448 940 488 980 512 1050 C 536 980 576 940 576 866 Z" fill="${core}" />` : ''}`;
+
+// The rocket is taller than the grid, so it is scaled about its own middle (y = 673).
+const mark = ({ scale = 0.78, body = PAWN, outer = FLAME, core = FLAME_CORE } = {}) =>
+  `<g transform="translate(512 512) scale(${scale}) translate(-512 -673)">${flame(outer, core)}${pawn(body)}</g>`;
 
 const tile = (radius) => `
   <rect width="1024" height="1024" rx="${radius}" fill="${INK}" />
@@ -33,14 +35,13 @@ const tile = (radius) => `
 
 const svg = (body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${body}</svg>\n`;
-const scaled = (body, scale) =>
-  `<g transform="translate(512 512) scale(${scale}) translate(-512 -512)">${body}</g>`;
+const mono = { body: '#FFFFFF', outer: '#FFFFFF', core: null };
 
 const files = {
   // Brand files (vector).
   'assets/brand/icon.svg': svg(tile(224) + mark()),
-  'assets/brand/mark.svg': svg(mark({ gap: null })),
-  'assets/brand/mark-mono.svg': svg(mark({ blunder: '#FFFFFF', buster: '#FFFFFF', gap: null })),
+  'assets/brand/mark.svg': svg(mark({ scale: 0.98 })),
+  'assets/brand/mark-mono.svg': svg(mark({ scale: 0.98, ...mono })),
 };
 const pngs = {
   // iOS adds its own rounded corners, so the app icon is a full square.
@@ -49,11 +50,8 @@ const pngs = {
   'assets/splash-icon.png': [svg(tile(224) + mark()), 512],
   // Android crops the outer third of adaptive icons, so the mark is drawn smaller.
   'assets/android-icon-background.png': [svg(tile(0)), 1024],
-  'assets/android-icon-foreground.png': [svg(scaled(mark(), 0.62)), 1024],
-  'assets/android-icon-monochrome.png': [
-    svg(scaled(mark({ blunder: '#FFFFFF', buster: '#FFFFFF', gap: null }), 0.62)),
-    1024,
-  ],
+  'assets/android-icon-foreground.png': [svg(mark({ scale: 0.5 })), 1024],
+  'assets/android-icon-monochrome.png': [svg(mark({ scale: 0.5, ...mono })), 1024],
 };
 
 mkdirSync('assets/brand', { recursive: true });

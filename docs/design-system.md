@@ -6,23 +6,33 @@ This page says how to use them.
 
 ## The idea
 
-A blunder is written `??` in chess notation. The brand is that mark, struck out: **coral is the
-mistake, teal is the fix.** Everything else stays quiet so the board and those two colours carry
-the screen.
+A pawn taking off like a rocket: the most ordinary piece on the board, going up. That is the
+player. Two colours do the work in the app: **teal is the action and the fix, coral is the
+mistake.** Everything else stays quiet so the board and those two colours carry the screen.
 
 ## Logo
 
 | File | Use |
 | --- | --- |
-| `assets/brand/icon.svg` | The mark on its dark tile. App icon, social image, anywhere with an unknown background. |
-| `assets/brand/mark.svg` | The mark alone, for dark surfaces. |
+| `assets/brand/icon.svg` | The pawn on its dark tile. App icon, social image, anywhere with an unknown background. |
+| `assets/brand/mark.svg` | The pawn alone, for dark surfaces. |
 | `assets/brand/mark-mono.svg` | One colour (white), for stamps and Android's themed icons. |
 | `<Logo />`, `<Mark />` in `src/components/Logo.tsx` | In the app. `Logo` adds the name, with "Buster" in teal. |
 
-- Keep clear space around the mark of at least one dot's width.
-- Don't recolour the two halves, rotate the mark, or place the two-colour mark on a light or
-  busy background. Use the tile version there.
+- The pawn is always upright and off-white, with a coral flame and an amber core. No fins, no
+  tilt, no other colours.
+- Keep clear space around it of at least the width of the pawn's head.
+- Don't place the two-colour mark on a light or busy background. Use the tile version there.
 - The name is always two words, both capitalised: Blunder Buster.
+
+## Motion
+
+The app opens with the pawn on a dark curtain. It rumbles, rockets up the screen, and pulls the
+curtain off after it, so the app is wiped into view from the bottom with a teal and a coral band
+trailing the edge (`src/components/LaunchScreen.tsx`). It runs once per start and takes about a
+second and a half. With Reduce Motion on, the curtain fades instead.
+
+Elsewhere motion is functional: pieces glide between squares, nothing bounces or loops.
 
 ## Colour
 
