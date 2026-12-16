@@ -1,4 +1,4 @@
-# Chess Coach privacy policy (draft)
+# Blunder Buster privacy policy (draft)
 
 This is a draft that matches what the app does today. Have it reviewed, and add a contact
 address and an effective date, before the app is offered to the public. The same text is
@@ -18,6 +18,8 @@ Puzzles are fetched from Lichess.
 
 **The AI coach.** If you ask the AI coach for a note, the statistics or the position it is
 commenting on are sent to Anthropic to write the reply. Your email and name are not included.
+The coach's deep analysis of your play is saved with your account so it does not have to be
+written again each time.
 
 **What we do not do.** No advertising, no selling of data, no tracking across other apps or
 sites.

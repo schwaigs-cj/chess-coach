@@ -16,7 +16,7 @@ import { theme } from '../lib/theme';
 const RESULT = {
   win: { label: 'W', color: theme.accent },
   loss: { label: 'L', color: theme.danger },
-  draw: { label: 'D', color: '#8b8987' },
+  draw: { label: 'D', color: theme.textMuted },
 } as const;
 
 const formatDate = (ms: number) =>
@@ -137,13 +137,13 @@ const styles = StyleSheet.create({
   list: { padding: 12, gap: 8, width: '100%', maxWidth: 640, alignSelf: 'center' },
   header: { gap: 10, marginBottom: 4 },
   count: { color: theme.textDim, fontSize: 14 },
-  track: { height: 8, borderRadius: 4, backgroundColor: '#45423e', overflow: 'hidden' },
+  track: { height: 8, borderRadius: 4, backgroundColor: theme.surface, overflow: 'hidden' },
   fill: { height: 8, backgroundColor: theme.accent },
   score: { alignItems: 'flex-end' },
   accuracy: { color: theme.text, fontSize: 17, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.panel, borderRadius: 10, padding: 12 },
   badge: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  badgeText: { color: theme.ink, fontSize: 16, fontWeight: '800' },
   rowText: { flex: 1, gap: 2 },
   opponent: { color: theme.text, fontSize: 16, fontWeight: '700' },
   detail: { color: theme.textDim, fontSize: 13 },

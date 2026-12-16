@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { Logo } from '../components/Logo';
 import { AuthProvider } from '../lib/auth';
 import { theme } from '../lib/theme';
 
@@ -14,7 +15,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: theme.bg },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Chess Coach' }} />
+        <Stack.Screen name="index" options={{ title: 'Blunder Buster', headerTitle: () => <Logo /> }} />
         <Stack.Screen name="placement" options={{ title: 'Find your level' }} />
         <Stack.Screen name="play" options={{ title: 'Play the bot' }} />
         <Stack.Screen name="accounts" options={{ title: 'Linked accounts' }} />

@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from '../components/Button';
-import { CoachNote } from '../components/CoachNote';
+import { DeepAnalysis } from '../components/DeepAnalysis';
 import { analysisAvailable, enqueueUnanalysed } from '../lib/analysis/queue';
 import { LEAK_INFO, summarise } from '../lib/coach/advice';
 import { BAND_GOAL, BAND_LABEL } from '../lib/coach/level';
@@ -106,7 +106,10 @@ export default function Insights() {
             </View>
           </View>
           <Text style={styles.body} testID="summary">{summarise(profile, level?.band ?? null)}</Text>
-          <CoachNote kind="profile" payload={{ profile: { ...profile, leaks: profile.leaks.map(({ examples, ...l }) => l) }, level }} />
+          <DeepAnalysis
+            games={profile.games}
+            payload={{ profile: { ...profile, leaks: profile.leaks.map(({ examples, ...l }) => l) }, level }}
+          />
         </View>
 
         {queue.remaining > 0 ? (
@@ -207,7 +210,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, alignItems: 'center' },
   statValue: { color: theme.text, fontSize: 28, fontWeight: '800' },
-  track: { height: 8, borderRadius: 4, backgroundColor: '#45423e', overflow: 'hidden' },
+  track: { height: 8, borderRadius: 4, backgroundColor: theme.surface, overflow: 'hidden' },
   fill: { height: 8 },
   phase: { gap: 4 },
   between: { flexDirection: 'row', justifyContent: 'space-between' },

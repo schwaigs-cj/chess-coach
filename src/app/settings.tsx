@@ -100,7 +100,7 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <Text style={styles.body}>
             Analysis by Stockfish, an open-source chess engine (GPL-3.0). Puzzles from the Lichess puzzle database
-            (public domain). Chess pieces by Colin M.L. Burnett. Chess Coach is not affiliated with Chess.com or
+            (public domain). Chess pieces by Colin M.L. Burnett. Blunder Buster is not affiliated with Chess.com or
             Lichess.
           </Text>
           <Button title="Privacy" variant="secondary" onPress={() => router.push('/privacy')} />

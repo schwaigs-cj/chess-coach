@@ -30,7 +30,7 @@ export default function Endgames() {
           const state = !card
             ? { text: endgame.from > rating ? `From about ${endgame.from}` : 'New', color: theme.textDim }
             : card.due <= now
-              ? { text: 'Due for review', color: '#f0c15c' }
+              ? { text: 'Due for review', color: theme.grade.inaccuracy }
               : { text: 'Done', color: theme.accent };
           return (
             <Pressable

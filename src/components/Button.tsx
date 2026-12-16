@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { theme } from '../lib/theme';
+import { radius, theme } from '../lib/theme';
 
 type Props = {
   title: string;
@@ -20,14 +20,15 @@ export function Button({ title, onPress, variant = 'primary', disabled }: Props)
         (pressed || disabled) && { opacity: 0.6 },
       ]}
     >
-      <Text style={styles.text}>{title}</Text>
+      <Text style={[styles.text, variant === 'primary' && styles.primaryText]}>{title}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { paddingVertical: 14, paddingHorizontal: 20, borderRadius: 10, alignItems: 'center' },
+  base: { paddingVertical: 14, paddingHorizontal: 20, borderRadius: radius.md, alignItems: 'center' },
   primary: { backgroundColor: theme.accent },
-  secondary: { backgroundColor: '#45423e' },
-  text: { color: theme.accentText, fontSize: 17, fontWeight: '700' },
+  secondary: { backgroundColor: theme.surface },
+  text: { color: theme.text, fontSize: 17, fontWeight: '700' },
+  primaryText: { color: theme.accentText },
 });

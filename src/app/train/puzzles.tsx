@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   screen: { alignItems: 'center', padding: 12, gap: 10 },
   chips: { flexGrow: 0, maxWidth: '100%' },
   chipRow: { gap: 8, paddingHorizontal: 4 },
-  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#45423e' },
+  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.surface },
   chipOn: { backgroundColor: colors.accent },
   chipText: { color: colors.textDim, fontSize: 14, fontWeight: '700' },
   chipTextOn: { color: colors.accentText },

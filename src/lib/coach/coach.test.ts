@@ -165,3 +165,21 @@ describe('study plan', () => {
     expect(plan.today.map((t) => t.category)).not.toContain('tactics');
   });
 });
+
+describe('deep analysis refresh rules', () => {
+  const day = 86_400_000;
+  const saved = { text: 'note', games: 40, createdAt: new Date(1_000 * day).toISOString() };
+
+  it('waits for enough analysed games before the first one', async () => {
+    const { gamesUntilFirst, MIN_GAMES } = await import('./refresh');
+    expect(gamesUntilFirst(3)).toBe(MIN_GAMES - 3);
+    expect(gamesUntilFirst(MIN_GAMES)).toBe(0);
+  });
+
+  it('needs both a batch of new games and a week', async () => {
+    const { refreshStatus } = await import('./refresh');
+    expect(refreshStatus(saved, 50, 1_010 * day)).toMatchObject({ ready: false, gamesLeft: 15, daysLeft: 0 });
+    expect(refreshStatus(saved, 65, 1_002 * day)).toMatchObject({ ready: false, gamesLeft: 0, daysLeft: 5 });
+    expect(refreshStatus(saved, 65, 1_007 * day)).toMatchObject({ ready: true });
+  });
+});

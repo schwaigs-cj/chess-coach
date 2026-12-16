@@ -4,6 +4,7 @@ import type { Color } from 'chess.js';
 import { CLASS_COLOR } from '../lib/analysis/explain';
 import { winPercent } from '../lib/analysis/math';
 import type { GameAnalysis } from '../lib/analysis/types';
+import { theme } from '../lib/theme';
 
 type GraphProps = {
   analysis: GameAnalysis;
@@ -35,9 +36,9 @@ export function EvalGraph({ analysis, ply, userColor, width, height = 70, onSele
     >
       <View pointerEvents="none">
         <Svg width={width} height={height}>
-          <Rect width={width} height={height} fill="#403d39" rx={6} />
-          <Path d={area} fill="#f1f1f0" />
-          <Line x1={0} x2={width} y1={height / 2} y2={height / 2} stroke="#8b8987" strokeWidth={1} />
+          <Rect width={width} height={height} fill={theme.border} rx={6} />
+          <Path d={area} fill={theme.text} />
+          <Line x1={0} x2={width} y1={height / 2} y2={height / 2} stroke={theme.textMuted} strokeWidth={1} />
           {marks.map((m) => (
             <Circle
               key={m.ply}
@@ -45,11 +46,11 @@ export function EvalGraph({ analysis, ply, userColor, width, height = 70, onSele
               cy={y(points[m.ply + 1])}
               r={3.5}
               fill={CLASS_COLOR[m.cls]}
-              stroke="#262522"
+              stroke={theme.panel}
               strokeWidth={1}
             />
           ))}
-          <Line x1={x(ply)} x2={x(ply)} y1={0} y2={height} stroke="#e6912c" strokeWidth={2} />
+          <Line x1={x(ply)} x2={x(ply)} y1={0} y2={height} stroke={theme.grade.mistake} strokeWidth={2} />
         </Svg>
       </View>
     </Pressable>
@@ -61,7 +62,7 @@ export function EvalBar({ win, height, flipped }: { win: number; height: number;
   const white = (win / 100) * height;
   return (
     <View
-      style={{ width: 14, height, borderRadius: 4, overflow: 'hidden', backgroundColor: '#403d39' }}
+      style={{ width: 14, height, borderRadius: 4, overflow: 'hidden', backgroundColor: theme.border }}
       accessibilityLabel={`White winning chances ${Math.round(win)} percent`}
     >
       <View
@@ -70,7 +71,7 @@ export function EvalBar({ win, height, flipped }: { win: number; height: number;
           left: 0,
           right: 0,
           height: white,
-          backgroundColor: '#f1f1f0',
+          backgroundColor: theme.text,
           ...(flipped ? { top: 0 } : { bottom: 0 }),
         }}
       />

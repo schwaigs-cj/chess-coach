@@ -9,7 +9,7 @@ import { theme } from '../../lib/theme';
 function status(line: OpeningLine, deck: Deck, now: number) {
   const card = deck[`o:${line.id}`];
   if (!card) return { text: 'New', color: theme.textDim };
-  if (card.due <= now) return { text: 'Due for review', color: '#f0c15c' };
+  if (card.due <= now) return { text: 'Due for review', color: theme.grade.inaccuracy };
   const days = Math.max(1, Math.round((card.due - now) / 86_400_000));
   return { text: `Learned · again in ${days} day${days === 1 ? '' : 's'}`, color: theme.accent };
 }

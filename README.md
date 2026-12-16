@@ -1,4 +1,4 @@
-# Chess Coach
+# Blunder Buster
 
 An AI-guided chess coach for iPhone and web: play a bot to find your level, link your
 Chess.com or Lichess account, get every game reviewed, and train the openings and
@@ -65,8 +65,16 @@ project yet, so expect to shake out small issues the first time.
    npx supabase functions deploy coach delete-account
    ```
 
-The coach uses `claude-opus-5-5` and is capped at 20 notes per user per day
-(`DAILY_CAP` in `supabase/functions/coach/index.ts`).
+The coach does two jobs on two models, to keep the bill small:
+
+- **Deep analysis** of a player's tendencies – `claude-opus-5-5`. Needs 10 analysed games,
+  is saved to the player's account, and can be refreshed only after 25 more analysed games
+  and a week. A few requests a month per player.
+- **Notes on single mistakes** – `claude-haiku-5-5`, capped at 20 per user per day.
+
+The models, the cap and the refresh rules are constants at the top of
+`supabase/functions/coach/index.ts` (the refresh rules are mirrored in
+`src/lib/coach/refresh.ts`).
 
 ## iPhone
 

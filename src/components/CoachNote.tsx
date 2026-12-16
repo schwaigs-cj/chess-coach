@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
+import { coachError } from '../lib/coach/deepAnalysis';
 import { supabase } from '../lib/supabase';
 import { theme } from '../lib/theme';
 
-type Props = { kind: 'profile' | 'move'; payload: unknown };
+type Props = { kind: 'move'; payload: unknown };
 
 /**
- * A note from the AI coach, fetched on request. Appears only for signed-in
- * users; the built-in coach text above it works for everyone.
+ * A short note from the AI coach on one mistake, fetched on request. Appears
+ * only for signed-in users; the built-in explanation above it works for
+ * everyone. The deep analysis of the whole profile is DeepAnalysis.tsx.
  */
 export function CoachNote({ kind, payload }: Props) {
   const { session } = useAuth();
@@ -21,13 +23,7 @@ export function CoachNote({ kind, payload }: Props) {
     setState({ status: 'loading' });
     const { data, error } = await supabase!.functions.invoke('coach', { body: { kind, payload } });
     if (error || !data?.text) {
-      // The function's own message, when it sent one, is the useful part.
-      let message = 'The AI coach is unavailable right now.';
-      try {
-        const detail = await (error as { context?: Response })?.context?.json();
-        if (typeof detail?.error === 'string') message = detail.error;
-      } catch {}
-      setState({ status: 'error', text: message });
+      setState({ status: 'error', text: await coachError(error) });
       return;
     }
     setState({ status: 'done', text: data.text });

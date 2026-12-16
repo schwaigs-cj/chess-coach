@@ -18,7 +18,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'The AI coach',
-    'If you ask the AI coach for a note, the statistics or the position it is commenting on are sent to Anthropic to write the reply. Your email and name are not included.',
+    'If you ask the AI coach for a note, the statistics or the position it is commenting on are sent to Anthropic to write the reply. Your email and name are not included. The coach’s deep analysis of your play is saved with your account so it does not have to be written again each time.',
   ],
   [
     'What we do not do',

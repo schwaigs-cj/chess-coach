@@ -1,3 +1,4 @@
+import { theme } from '../theme';
 import type { AnalysedMove, Motif, MoveClass } from './types';
 
 // Plain-language notes on a move, built from the analysis alone. These are the
@@ -11,13 +12,7 @@ export const CLASS_LABEL: Record<MoveClass, string> = {
   blunder: 'Blunder',
 };
 
-export const CLASS_COLOR: Record<MoveClass, string> = {
-  best: '#81b64c',
-  good: '#95b776',
-  inaccuracy: '#f0c15c',
-  mistake: '#e6912c',
-  blunder: '#e0604f',
-};
+export const CLASS_COLOR: Record<MoveClass, string> = theme.grade;
 
 export const MOTIF_LABEL: Record<Motif, string> = {
   'allowed-mate': 'Walked into checkmate',

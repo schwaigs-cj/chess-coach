@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   tally: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
   tallyItem: { fontSize: 14, fontWeight: '700' },
   nav: { flexDirection: 'row', gap: 8 },
-  navButton: { flex: 1, height: 44, borderRadius: 10, backgroundColor: '#45423e', alignItems: 'center', justifyContent: 'center' },
+  navButton: { flex: 1, height: 44, borderRadius: 10, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center' },
   navText: { color: theme.text, fontSize: 18 },
   verdict: { backgroundColor: theme.panel, borderRadius: 8, borderLeftWidth: 4, padding: 12, gap: 6 },
   verdictTitle: { fontSize: 15, fontWeight: '800' },
@@ -282,5 +282,5 @@ const styles = StyleSheet.create({
   link: { color: theme.accent, fontSize: 14, fontWeight: '700' },
   moves: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   move: { color: theme.textDim, fontSize: 15, paddingVertical: 3, paddingHorizontal: 5, borderRadius: 5 },
-  moveCurrent: { color: theme.text, backgroundColor: '#55524d', fontWeight: '700' },
+  moveCurrent: { color: theme.text, backgroundColor: theme.surfaceHigh, fontWeight: '700' },
 });
