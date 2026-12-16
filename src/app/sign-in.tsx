@@ -1,0 +1,122 @@
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { router } from 'expo-router';
+import { Button } from '../components/Button';
+import { supabase } from '../lib/supabase';
+import { theme } from '../lib/theme';
+
+export default function SignIn() {
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [appleAvailable, setAppleAvailable] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleAvailable);
+  }, []);
+
+  if (!supabase) {
+    return (
+      <View style={styles.screen}>
+        <Text style={styles.body}>Accounts aren't set up yet.</Text>
+      </View>
+    );
+  }
+  const client = supabase;
+
+  async function run(action: () => Promise<{ error: { message: string } | null }>, onSuccess: () => void) {
+    setBusy(true);
+    setError(null);
+    try {
+      const { error } = await action();
+      if (error) setError(error.message);
+      else onSuccess();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const done = () => router.back();
+
+  const sendCode = () =>
+    run(() => client.auth.signInWithOtp({ email: email.trim() }), () => setCodeSent(true));
+
+  const verifyCode = () =>
+    run(() => client.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' }), done);
+
+  const signInWithApple = () =>
+    run(async () => {
+      const credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      });
+      if (!credential.identityToken) return { error: { message: 'Apple did not return a sign-in token.' } };
+      return client.auth.signInWithIdToken({ provider: 'apple', token: credential.identityToken });
+    }, done);
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.column}>
+        {appleAvailable && (
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+            cornerRadius={10}
+            style={styles.apple}
+            onPress={signInWithApple}
+          />
+        )}
+        <Text style={styles.body}>
+          {codeSent ? `Enter the code we emailed to ${email.trim()}.` : 'Sign in with a one-time code sent to your email.'}
+        </Text>
+        {codeSent ? (
+          <TextInput
+            style={styles.input}
+            value={code}
+            onChangeText={setCode}
+            placeholder="Code"
+            placeholderTextColor={theme.textDim}
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+          />
+        ) : (
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            placeholderTextColor={theme.textDim}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+          />
+        )}
+        <Button
+          title={codeSent ? 'Verify code' : 'Email me a code'}
+          onPress={codeSent ? verifyCode : sendCode}
+          disabled={busy || (codeSent ? code.trim() === '' : !email.includes('@'))}
+        />
+        {error && <Text style={styles.error}>{error}</Text>}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, alignItems: 'center', padding: 24 },
+  column: { width: '100%', maxWidth: 440, gap: 16, marginTop: 16 },
+  apple: { height: 50, width: '100%' },
+  body: { color: theme.textDim, fontSize: 16, lineHeight: 22 },
+  input: {
+    backgroundColor: theme.panel,
+    color: theme.text,
+    borderRadius: 10,
+    padding: 14,
+    fontSize: 17,
+  },
+  error: { color: theme.danger, fontSize: 15 },
+});
