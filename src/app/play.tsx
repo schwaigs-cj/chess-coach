@@ -1,100 +1,61 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Chess } from 'chess.js';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { Color } from 'chess.js';
 import { Button } from '../components/Button';
-import { Chessboard, type BoardMove } from '../components/Chessboard';
-import { createEngine } from '../lib/engine';
+import { GameVsBot } from '../components/GameVsBot';
+import { isRated, loadPlacement } from '../lib/placement';
 import { theme } from '../lib/theme';
 
-const PLAYER = 'w' as const;
+const MIN_LEVEL = 400;
+const MAX_LEVEL = 2800;
 
-function statusOf(chess: Chess, thinking: boolean) {
-  if (chess.isCheckmate()) return chess.turn() === PLAYER ? 'Checkmate. The bot wins.' : 'Checkmate. You win!';
-  if (chess.isStalemate()) return 'Draw by stalemate.';
-  if (chess.isDraw()) return 'Draw.';
-  if (thinking) return 'Bot is thinking…';
-  return chess.isCheck() ? 'Check! Your move.' : 'Your move.';
-}
-
+/** Casual games: pick the bot's level, take moves back, play either colour. */
 export default function Play() {
-  const { width, height } = useWindowDimensions();
-  const boardSize = Math.floor(Math.max(240, Math.min(width - 24, height - 300, 600)) / 8) * 8;
+  const [level, setLevel] = useState(1000);
+  const [color, setColor] = useState<Color>('w');
+  const [gameId, setGameId] = useState(0);
 
-  const engine = useMemo(createEngine, []);
-  useEffect(() => () => engine.dispose(), [engine]);
-
-  // The game object is the source of truth; `fen` drives rendering.
-  const game = useRef(new Chess());
-  const [fen, setFen] = useState(game.current.fen());
-  const [thinking, setThinking] = useState(false);
-
-  const chess = game.current;
-  const history = chess.history({ verbose: true });
-  const last = history[history.length - 1];
-
+  // Start at the player's estimated rating once they have one.
   useEffect(() => {
-    if (chess.turn() === PLAYER || chess.isGameOver()) return;
-    let cancelled = false;
-    setThinking(true);
-    engine.bestMove(fen).then((move) => {
-      if (cancelled) return;
-      if (move) chess.move(move);
-      setThinking(false);
-      setFen(chess.fen());
+    loadPlacement().then((p) => {
+      if (p && isRated(p)) {
+        setLevel(Math.round(p.estimate / 100) * 100);
+        setGameId((n) => n + 1);
+      }
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [fen, engine, chess]);
+  }, []);
 
-  function onMove(move: BoardMove) {
-    chess.move(move);
-    setFen(chess.fen());
+  function restart(change?: () => void) {
+    change?.();
+    setGameId((n) => n + 1);
   }
 
-  function newGame() {
-    chess.reset();
-    setThinking(false);
-    setFen(chess.fen());
-  }
-
-  function takeBack() {
-    // Undo the bot's reply and the player's move, so it is the player's turn again.
-    chess.undo();
-    if (chess.turn() !== PLAYER) chess.undo();
-    setThinking(false);
-    setFen(chess.fen());
-  }
-
-  const moveText = history
-    .map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m.san}` : m.san))
-    .join(' ');
+  const step = (delta: number) =>
+    restart(() => setLevel((l) => Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, l + delta))));
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      <Text style={styles.side}>{engine.name}</Text>
-      <Chessboard
-        fen={fen}
-        size={boardSize}
-        orientation={PLAYER}
-        playerColor={thinking ? undefined : PLAYER}
-        lastMove={last}
-        onMove={onMove}
-      />
-      <Text style={styles.side}>You</Text>
-      <View style={[styles.panel, { width: boardSize }]}>
-        <Text style={styles.status} testID="status">
-          {statusOf(chess, thinking)}
-        </Text>
-        <Text style={styles.moves} testID="moves">
-          {moveText || 'No moves yet.'}
-        </Text>
-        <View style={styles.actions}>
-          <View style={styles.action}>
-            <Button title="Take back" variant="secondary" onPress={takeBack} disabled={history.length === 0 || thinking} />
+      <GameVsBot key={gameId} playerColor={color} botElo={level} reservedHeight={380} />
+      <View style={styles.controls}>
+        <View style={styles.level}>
+          <Pressable onPress={() => step(-100)} style={styles.stepper} accessibilityLabel="Easier bot">
+            <Text style={styles.stepperText}>−</Text>
+          </Pressable>
+          <Text style={styles.levelText}>Bot level {level}</Text>
+          <Pressable onPress={() => step(100)} style={styles.stepper} accessibilityLabel="Stronger bot">
+            <Text style={styles.stepperText}>+</Text>
+          </Pressable>
+        </View>
+        <View style={styles.row}>
+          <View style={styles.cell}>
+            <Button
+              title={`Play as ${color === 'w' ? 'Black' : 'White'}`}
+              variant="secondary"
+              onPress={() => restart(() => setColor((c) => (c === 'w' ? 'b' : 'w')))}
+            />
           </View>
-          <View style={styles.action}>
-            <Button title="New game" variant="secondary" onPress={newGame} />
+          <View style={styles.cell}>
+            <Button title="New game" variant="secondary" onPress={() => restart()} />
           </View>
         </View>
       </View>
@@ -103,11 +64,19 @@ export default function Play() {
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 12, gap: 8 },
-  side: { color: theme.textDim, fontSize: 14, fontWeight: '600', alignSelf: 'center' },
-  panel: { gap: 10, marginTop: 4 },
-  status: { color: theme.text, fontSize: 18, fontWeight: '700' },
-  moves: { color: theme.textDim, fontSize: 15, lineHeight: 22 },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
+  screen: { alignItems: 'center', padding: 12, gap: 12 },
+  controls: { width: '100%', maxWidth: 600, gap: 10 },
+  level: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  levelText: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  stepper: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: '#45423e',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperText: { color: theme.text, fontSize: 22, fontWeight: '700' },
+  row: { flexDirection: 'row', gap: 10 },
+  cell: { flex: 1 },
 });

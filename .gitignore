@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Stockfish build, copied from node_modules by scripts/copy-engine.mjs
+/public/stockfish/
