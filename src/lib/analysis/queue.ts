@@ -114,7 +114,10 @@ export function enqueueAnalysis(gameIds: string[], front = false) {
     // Move anything already waiting to the front as well.
     for (const id of gameIds) {
       const index = pending.indexOf(id);
-      if (index > 0) pending.splice(index, 1), pending.unshift(id);
+      if (index > 0) {
+        pending.splice(index, 1);
+        pending.unshift(id);
+      }
     }
     pending.unshift(...fresh);
   } else pending.push(...fresh);

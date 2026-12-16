@@ -4,6 +4,7 @@ import type { Color } from 'chess.js';
 import { Button } from '../components/Button';
 import { GameVsBot, type TimeControl } from '../components/GameVsBot';
 import { isRated, loadPlacement } from '../lib/placement';
+import { logActivity } from '../lib/train/log';
 import { theme } from '../lib/theme';
 
 // The standard online time controls: minutes + seconds added per move.
@@ -55,6 +56,7 @@ export default function Play() {
         botElo={level}
         timeControl={TIME_CONTROLS[time].value}
         reservedHeight={440}
+        onGameOver={() => logActivity('game-played')}
       />
       <View style={styles.controls}>
         <View style={styles.chips}>

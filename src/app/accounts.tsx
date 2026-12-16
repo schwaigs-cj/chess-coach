@@ -10,6 +10,9 @@ import {
   type LinkedAccount,
   type Source,
 } from '../lib/import';
+import { useAuth } from '../lib/auth';
+import { putGames } from '../lib/gameStore';
+import { fetchBackedUpGames } from '../lib/sync';
 import { theme } from '../lib/theme';
 
 const capitalise = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -109,6 +112,8 @@ export default function Accounts() {
   useEffect(() => {
     loadAccounts().then(setAccounts);
   }, []);
+  const { session } = useAuth();
+  const [restored, setRestored] = useState<string | null>(null);
   if (!accounts) return <View style={styles.screen} />;
 
   return (
@@ -117,6 +122,22 @@ export default function Accounts() {
         <AccountCard source="chesscom" initial={accounts.chesscom} />
         <AccountCard source="lichess" initial={accounts.lichess} />
         <Button title="View your games" variant="secondary" onPress={() => router.push('/games')} />
+        {session && (
+          <Button
+            title="Restore games from your account"
+            variant="secondary"
+            onPress={async () => {
+              try {
+                const games = await fetchBackedUpGames();
+                await putGames(games);
+                setRestored(games.length === 0 ? 'No games are saved in your account yet.' : `Restored ${games.length} games.`);
+              } catch {
+                setRestored("Couldn't reach your account. Try again later.");
+              }
+            }}
+          />
+        )}
+        {restored && <Text style={styles.note}>{restored}</Text>}
         <Text style={styles.note}>
           The first import brings in your last 12 months from Chess.com and your last 300 games from
           Lichess. Sync again any time to add new games.

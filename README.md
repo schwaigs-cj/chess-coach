@@ -4,41 +4,91 @@ An AI-guided chess coach for iPhone and web: play a bot to find your level, link
 Chess.com or Lichess account, get every game reviewed, and train the openings and
 mistakes that are costing you rating points.
 
-One Expo (React Native) codebase ships to both iPhone and web.
+One Expo (React Native) codebase ships to both iPhone and web. The web app is the
+finished target today; the iPhone build runs the same screens but has not been tested yet
+(see below).
 
 ## Run it
 
 ```bash
 npm install
-npm run web   # browser
-npm run ios   # iPhone simulator
+npm run web        # browser
+npm test           # unit tests (analysis, coach logic, opening and endgame libraries)
+npm run typecheck
 ```
 
-Accounts are optional during development. To enable sign-in, copy `.env.example` to
-`.env.local`, fill in a Supabase project's URL and anon key, and apply
-`supabase/migrations/`.
+`npm install` also copies the Stockfish engine into `public/stockfish/`.
+
+## What it does
+
+- **Placement** – three to five games against an adaptive bot give an estimated rating.
+- **Play** – bot from 400 to 2800, standard time controls, premoves, right-click arrows.
+- **Import** – games and ratings from Chess.com and Lichess by username (both are public
+  APIs; no password involved).
+- **Review** – every game analysed by Stockfish on the device: evaluation bar and graph,
+  accuracy, each move graded, mistakes labelled (hung piece, fork, missed mate…) with the
+  better move shown on the board. No daily limit.
+- **Insights** – patterns across all analysed games, ranked by how many winning chances
+  they cost: tactical leaks, time trouble, rushed moves, weak openings, conversion, tilt.
+- **Study plan** – weekly time split by rating band and adjusted to the player's own leaks.
+  The reasoning is in [docs/coaching-strategy.md](docs/coaching-strategy.md).
+- **Trainers** – your own mistakes as puzzles, themed puzzles from Lichess, an opening
+  library with learn and from-memory modes, endgame drills against the engine. All use
+  spaced repetition.
+- **AI coach** (optional) – a Claude-written note on the profile or on a single mistake,
+  through a server function so the API key stays off the device.
 
 ## Layout
 
 - `src/app/` – screens (Expo Router)
-- `src/components/` – chessboard, pieces, buttons
+- `src/components/` – chessboard, puzzle board, bot game, graphs
 - `src/lib/engine/` – the engine interface; everything that needs a move or an
   evaluation goes through `createEngine()`
-- `src/lib/supabase.ts`, `src/lib/auth.tsx` – accounts
-- `supabase/migrations/` – database schema with per-user row-level security
+- `src/lib/analysis/` – game analysis, move grading, the background analysis queue
+- `src/lib/coach/` – rating bands, weakness profile, advice, study plan
+- `src/lib/openings/`, `src/lib/endgames.ts` – training content, validated by the tests
+- `src/lib/train/` – spaced repetition, training log, Lichess puzzles
+- `supabase/` – database schema (row-level security) and server functions
 
-## Roadmap
+## Turning on accounts and the AI coach
 
-1. **Foundation** – app shell, playable board, sign-in, schema *(this commit)*
-2. **Placement** – adaptive-strength bot games producing an estimated rating
-3. **Import** – pull game history from Chess.com and Lichess by username
-4. **Review** – Stockfish analysis of every game, move classification, review screen
-5. **Weakness profile** – patterns across games, explained by the AI coach
-6. **Study plan** – opening trainer with spaced repetition, puzzles from your own blunders
-7. **Ship** – TestFlight, web deploy, account deletion, privacy policy, usage caps
+The app runs in guest mode until these are set up. None of it has been run against a real
+project yet, so expect to shake out small issues the first time.
 
-## Open decision
+1. Create a Supabase project and apply `supabase/migrations/`.
+2. Copy `.env.example` to `.env.local` and fill in the project URL and anon key.
+3. Enable email sign-in (and Sign in with Apple for iPhone) in the Supabase dashboard.
+4. Set the coach's key and deploy the functions:
 
-Stockfish is GPL-licensed. Before anyone else gets a build, either open-source the app
+   ```bash
+   npx supabase secrets set ANTHROPIC_API_KEY=...
+   npx supabase functions deploy coach delete-account
+   ```
+
+The coach uses `claude-opus-5-5` and is capped at 20 notes per user per day
+(`DAILY_CAP` in `supabase/functions/coach/index.ts`).
+
+## iPhone
+
+On a Mac with Xcode and an iOS simulator installed:
+
+```bash
+npm install
+npx expo run:ios
+```
+
+Known gaps on iPhone: deep analysis needs Stockfish, which so far only the web build
+loads, so review, insights and own-mistake puzzles wait on a native engine; the bot falls
+back to a simple built-in engine; games are kept in simple storage rather than a database.
+Set `ios.bundleIdentifier` in `app.json` before a TestFlight build.
+
+## Open decision: engine licence
+
+Stockfish is GPL-3.0. Before anyone outside gets a build, either open-source the app
 (engine stays on-device) or keep it closed and run the engine on a server. The engine
 interface exists so that either choice is a local swap.
+
+## Credits
+
+Stockfish (GPL-3.0) · Lichess puzzle database (CC0) · chess pieces by Colin M.L. Burnett
+(see `assets/pieces/LICENSE.md`) · chess.js.

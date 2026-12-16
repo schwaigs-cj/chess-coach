@@ -76,7 +76,7 @@ export async function fetchLichessGames(
   onProgress: Progress,
 ): Promise<ImportedGame[]> {
   const username = rawUsername.trim();
-  const params = new URLSearchParams({ pgnInJson: 'true', opening: 'true' });
+  const params = new URLSearchParams({ pgnInJson: 'true', opening: 'true', clocks: 'true' });
   if (sinceMs) params.set('since', String(sinceMs + 1));
   else params.set('max', String(FIRST_IMPORT_GAMES));
 

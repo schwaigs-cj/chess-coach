@@ -1,90 +1,131 @@
-import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, type Href } from 'expo-router';
 import { Button } from '../components/Button';
 import { useAuth } from '../lib/auth';
-import { loadAccounts, SOURCE_NAME, type LinkedAccount } from '../lib/import';
-import { isRated, loadPlacement, margin, MIN_GAMES, type Placement } from '../lib/placement';
+import { analysisAvailable, enqueueUnanalysed } from '../lib/analysis/queue';
+import { CATEGORY_LABEL, LEAK_INFO } from '../lib/coach/advice';
+import { BAND_GOAL } from '../lib/coach/level';
+import { usePlan } from '../lib/coach/usePlan';
+import { isRated, MIN_GAMES } from '../lib/placement';
 import { theme } from '../lib/theme';
 
-export default function Home() {
-  const { configured, session, signOut } = useAuth();
-  const [placement, setPlacement] = useState<Placement | null>(null);
-
-  // Reload whenever the screen comes back into view, e.g. after a placement game.
-  useFocusEffect(
-    useCallback(() => {
-      loadPlacement().then(setPlacement);
-      loadAccounts().then((a) => setAccounts(Object.values(a)));
-    }, []),
+function Tile({ title, detail, href }: { title: string; detail: string; href: Href }) {
+  return (
+    <Pressable
+      onPress={() => router.push(href)}
+      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}
+      accessibilityRole="button"
+    >
+      <Text style={styles.tileTitle}>{title}</Text>
+      <Text style={styles.dim}>{detail}</Text>
+    </Pressable>
   );
+}
 
-  const [accounts, setAccounts] = useState<LinkedAccount[]>([]);
-  const gameCount = accounts.reduce((n, a) => n + a.gameCount, 0);
+export default function Home() {
+  const { configured, session } = useAuth();
+  const { loading, games, analyses, accounts, placement, profile, level, queue, plan, streak } = usePlan();
+  if (loading) return <View style={styles.screen} />;
 
-  const rated = placement !== null && isRated(placement);
-  const inProgress = placement !== null && !rated;
+  const placing = placement !== null && !isRated(placement);
+  const unanalysed = games.length - analyses.size;
+  const next = plan.today[0];
+  const topLeak = profile?.leaks[0];
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.column}>
-        <Text style={styles.title}>Your AI chess coach</Text>
-        {rated ? (
+        {level ? (
           <View style={styles.card}>
-            <Text style={styles.cardLabel}>Estimated rating</Text>
+            <Text style={styles.dim}>Your rating · {level.source}</Text>
             <Text style={styles.rating} testID="home-rating">
-              {placement.estimate}
+              {level.rating}
             </Text>
-            <Text style={styles.cardLabel}>
-              ± {margin(placement)} · from {placement.games.length} games
-            </Text>
+            <Text style={styles.goal}>{BAND_GOAL[level.band]}</Text>
           </View>
         ) : (
-          <Text style={styles.body}>
-            Play a few games to find your level, then get a study plan built from your own mistakes.
-          </Text>
-        )}
-        <Button
-          title={
-            rated
-              ? 'Review your placement'
-              : inProgress
-                ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})`
-                : 'Find your level'
-          }
-          variant={rated ? 'secondary' : 'primary'}
-          onPress={() => router.push('/placement')}
-        />
-        <Button title="Play the bot" variant={rated ? 'primary' : 'secondary'} onPress={() => router.push('/play')} />
-        {accounts.map((account) => (
-          <View key={account.source} style={styles.account}>
-            <Text style={styles.accountName}>
-              {SOURCE_NAME[account.source]} · {account.username}
+          <View style={styles.card}>
+            <Text style={styles.title}>Your AI chess coach</Text>
+            <Text style={styles.body}>
+              Play a few games to find your level, or link your Chess.com or Lichess account. The coach then finds what
+              is costing you games and builds a plan around it.
             </Text>
-            <Text style={styles.cardLabel}>
-              {Object.entries(account.ratings)
-                .map(([timeClass, rating]) => `${timeClass} ${rating}`)
-                .join(' · ') || 'No rated games yet'}
-            </Text>
+            <Button
+              title={placing ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})` : 'Find your level'}
+              onPress={() => router.push('/placement')}
+            />
+            <Button title="Link Chess.com or Lichess" variant="secondary" onPress={() => router.push('/accounts')} />
           </View>
-        ))}
-        {accounts.length > 0 && (
-          <Button title={`Your games (${gameCount})`} variant="secondary" onPress={() => router.push('/games')} />
         )}
-        <Button
-          title={accounts.length > 0 ? 'Manage linked accounts' : 'Link Chess.com or Lichess'}
-          variant="secondary"
-          onPress={() => router.push('/accounts')}
-        />
-        {session ? (
-          <>
-            <Text style={styles.note}>Signed in as {session.user.email ?? 'your account'}</Text>
-            <Button title="Sign out" variant="secondary" onPress={signOut} />
-          </>
-        ) : configured ? (
-          <Button title="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
-        ) : (
-          <Text style={styles.note}>Guest mode: your progress is saved in this browser only.</Text>
+
+        {level && next && (
+          <View style={styles.card} testID="home-next">
+            <Text style={styles.label}>
+              Next up · {CATEGORY_LABEL[next.category]}
+              {streak > 1 ? ` · ${streak}-day streak` : ''}
+            </Text>
+            <Text style={styles.cardTitle}>{next.title}</Text>
+            <Text style={styles.body}>{next.detail}</Text>
+            <Button title="Start" onPress={() => router.push(next.href as Href)} />
+            <Button title="See the whole plan" variant="secondary" onPress={() => router.push('/plan')} />
+          </View>
+        )}
+
+        {games.length > 0 && (
+          <View style={styles.card}>
+            {queue.remaining > 0 ? (
+              <Text style={styles.body} testID="home-analysis">
+                Analysing your games: {queue.finished} of {queue.finished + queue.remaining} done.
+              </Text>
+            ) : topLeak ? (
+              <Text style={styles.body} testID="home-analysis">
+                Biggest leak across {profile!.games} games: {LEAK_INFO[topLeak.key].title.toLowerCase()} (
+                {Math.round(topLeak.share * 100)}% of the ground you give away).
+              </Text>
+            ) : (
+              <Text style={styles.body}>Your games are imported. Analyse them to see what to work on.</Text>
+            )}
+            {queue.remaining === 0 && unanalysed > 0 && analysisAvailable && (
+              <Button
+                title={`Analyse ${unanalysed} game${unanalysed === 1 ? '' : 's'}`}
+                variant={profile ? 'secondary' : 'primary'}
+                onPress={() => enqueueUnanalysed(games.map((g) => g.id))}
+              />
+            )}
+            {profile && <Button title="See your insights" variant="secondary" onPress={() => router.push('/insights')} />}
+          </View>
+        )}
+
+        <Text style={styles.heading}>Train</Text>
+        <View style={styles.grid}>
+          <Tile title="Your mistakes" detail="Replay them as puzzles" href="/train/mistakes" />
+          <Tile title="Puzzles" detail="Fresh, by theme" href="/train/puzzles" />
+          <Tile title="Openings" detail="Learn and review lines" href="/train/openings" />
+          <Tile title="Endgames" detail="Play them out" href="/train/endgames" />
+        </View>
+
+        <Text style={styles.heading}>Play and review</Text>
+        <View style={styles.grid}>
+          <Tile title="Play the bot" detail="Any level, any time control" href="/play" />
+          <Tile title="Your games" detail={games.length > 0 ? `${games.length} imported` : 'Import to review'} href={games.length > 0 ? '/games' : '/accounts'} />
+          <Tile title="Study plan" detail="Your week, by priority" href="/plan" />
+          <Tile title="Insights" detail="Where you lose ground" href="/insights" />
+        </View>
+
+        <View style={styles.grid}>
+          <Tile
+            title="Accounts"
+            detail={accounts.length > 0 ? accounts.map((a) => a.username).join(', ') : 'Chess.com and Lichess'}
+            href="/accounts"
+          />
+          <Tile title="Settings" detail={session ? 'Signed in' : configured ? 'Not signed in' : 'Guest mode'} href="/settings" />
+        </View>
+        {level && (
+          <Button
+            title={placement && isRated(placement) ? 'Review your placement' : 'Play placement games'}
+            variant="secondary"
+            onPress={() => router.push('/placement')}
+          />
         )}
       </View>
     </ScrollView>
@@ -92,14 +133,18 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 24 },
-  column: { width: '100%', maxWidth: 440, gap: 16, marginTop: 32 },
-  title: { color: theme.text, fontSize: 30, fontWeight: '800' },
-  body: { color: theme.textDim, fontSize: 17, lineHeight: 24, marginBottom: 8 },
-  card: { backgroundColor: theme.panel, borderRadius: 12, padding: 20, alignItems: 'center', gap: 2 },
-  cardLabel: { color: theme.textDim, fontSize: 14 },
-  rating: { color: theme.text, fontSize: 52, fontWeight: '800' },
-  account: { backgroundColor: theme.panel, borderRadius: 12, padding: 14, gap: 2 },
-  accountName: { color: theme.text, fontSize: 15, fontWeight: '700' },
-  note: { color: theme.textDim, fontSize: 14, textAlign: 'center' },
+  screen: { alignItems: 'center', padding: 16 },
+  column: { width: '100%', maxWidth: 560, gap: 12, marginTop: 8 },
+  title: { color: theme.text, fontSize: 28, fontWeight: '800' },
+  heading: { color: theme.text, fontSize: 18, fontWeight: '800', marginTop: 8 },
+  body: { color: theme.text, fontSize: 15, lineHeight: 22 },
+  dim: { color: theme.textDim, fontSize: 13 },
+  label: { color: theme.accent, fontSize: 13, fontWeight: '800', textTransform: 'uppercase' },
+  card: { backgroundColor: theme.panel, borderRadius: 12, padding: 16, gap: 10 },
+  cardTitle: { color: theme.text, fontSize: 19, fontWeight: '800' },
+  rating: { color: theme.text, fontSize: 48, fontWeight: '800', lineHeight: 52 },
+  goal: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { backgroundColor: theme.panel, borderRadius: 12, padding: 14, gap: 3, flexGrow: 1, flexBasis: '45%' },
+  tileTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
 });

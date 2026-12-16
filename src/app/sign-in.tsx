@@ -21,7 +21,7 @@ export default function SignIn() {
   if (!supabase) {
     return (
       <View style={styles.screen}>
-        <Text style={styles.body}>Accounts aren't set up yet.</Text>
+        <Text style={styles.body}>Accounts aren’t set up yet.</Text>
       </View>
     );
   }

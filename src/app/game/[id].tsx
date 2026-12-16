@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Chess, DEFAULT_POSITION } from 'chess.js';
 import { Button } from '../../components/Button';
 import { Chessboard } from '../../components/Chessboard';
+import { CoachNote } from '../../components/CoachNote';
 import { EvalBar, EvalGraph } from '../../components/EvalGraph';
 import { CLASS_COLOR, CLASS_LABEL, explainMove, MOTIF_LABEL } from '../../lib/analysis/explain';
 import { winPercent } from '../../lib/analysis/math';
@@ -11,6 +12,7 @@ import { analyseNow, analysisAvailable, useAnalysisQueue } from '../../lib/analy
 import type { GameAnalysis } from '../../lib/analysis/types';
 import { getGame } from '../../lib/gameStore';
 import { SOURCE_NAME, type ImportedGame } from '../../lib/import';
+import { logActivity } from '../../lib/train/log';
 import { theme } from '../../lib/theme';
 
 const PLURAL = {
@@ -89,11 +91,19 @@ export default function GameReview() {
     return () => window.removeEventListener('keydown', onKey);
   }, [moves.length]);
 
+  // Stepping all the way to the end of an analysed game counts as a review.
+  const logged = useRef(false);
+  useEffect(() => {
+    if (logged.current || !analysis || moves.length === 0 || ply < moves.length) return;
+    logged.current = true;
+    logActivity('game-reviewed');
+  }, [ply, analysis, moves.length]);
+
   if (game === undefined) return <View style={styles.screen} />;
   if (game === null) {
     return (
       <View style={styles.screen}>
-        <Text style={styles.body}>This game isn't on this device. Sync your account to import it.</Text>
+        <Text style={styles.body}>This game isn’t on this device. Sync your account to import it.</Text>
       </View>
     );
   }
@@ -154,7 +164,7 @@ export default function GameReview() {
         ) : !analysisAvailable ? (
           <Text style={styles.body}>Engine analysis is available in the web app for now.</Text>
         ) : failed ? (
-          <Text style={styles.body}>This game couldn't be analysed.</Text>
+          <Text style={styles.body}>This game couldn’t be analysed.</Text>
         ) : (
           <Text style={styles.body} testID="analysing">
             Analysing with Stockfish… {progress !== undefined ? `${Math.round(progress * 100)}%` : ''}
@@ -184,6 +194,20 @@ export default function GameReview() {
               {verdict.motif ? ` · ${MOTIF_LABEL[verdict.motif]}` : ''}
             </Text>
             <Text style={styles.verdictBody}>{explainMove(verdict)}</Text>
+            {(verdict.cls === 'mistake' || verdict.cls === 'blunder') && verdict.color === game.userColor && (
+              <CoachNote
+                key={verdict.ply}
+                kind="move"
+                payload={{
+                  fen: verdict.fenBefore,
+                  played: verdict.san,
+                  best: verdict.bestSan,
+                  punishedBy: verdict.punishSan,
+                  label: verdict.motif,
+                  winningChancesLost: Math.round(verdict.loss),
+                }}
+              />
+            )}
             {canShowBest && (
               <Pressable onPress={() => setShowBest((s) => !s)} accessibilityRole="button">
                 <Text style={styles.link}>
@@ -203,7 +227,7 @@ export default function GameReview() {
         )}
 
         {moves.length === 0 ? (
-          <Text style={styles.body}>This game's moves couldn't be read.</Text>
+          <Text style={styles.body}>This game’s moves couldn’t be read.</Text>
         ) : (
           <View style={styles.moves}>
             {moves.map((move, i) => {

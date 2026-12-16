@@ -25,6 +25,8 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },
@@ -35,7 +37,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "postinstall": "node scripts/copy-engine.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "expo lint"
   },
   "private": true
 }
