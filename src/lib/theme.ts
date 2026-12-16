@@ -11,6 +11,7 @@ export const theme = {
     dark: '#b58863',
     selected: 'rgba(20, 85, 30, 0.5)',
     lastMove: 'rgba(155, 199, 0, 0.41)',
+    premove: 'rgba(214, 79, 62, 0.75)',
     check: 'rgba(224, 64, 48, 0.7)',
     hint: 'rgba(20, 85, 30, 0.45)',
   },
