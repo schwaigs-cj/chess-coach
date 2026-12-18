@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useCoachData } from '../../lib/coach/useCoachData';
-import { linesFor, OPENINGS, type OpeningLine } from '../../lib/openings/library';
+import { openingOrder, type OpeningLine } from '../../lib/openings/library';
 import { loadDeck, type Deck } from '../../lib/train/srs';
 import { theme } from '../../lib/theme';
 
@@ -43,23 +43,9 @@ export default function Openings() {
     }, []),
   );
 
-  // Lines from openings the player actually reaches, weakest results first.
-  const personal = useMemo(() => {
-    const picks: { line: OpeningLine; note: string }[] = [];
-    for (const opening of profile?.openings ?? []) {
-      for (const line of linesFor(opening.name, opening.color)) {
-        if (picks.some((p) => p.line.id === line.id)) continue;
-        picks.push({ line, note: `${opening.games} of your games, scoring ${opening.score.toFixed(0)}%` });
-      }
-    }
-    return picks.slice(0, 5);
-  }, [profile]);
-
   const rating = level?.rating ?? 1000;
-  const shown = new Set(personal.map((p) => p.line.id));
-  const rest = OPENINGS.filter((line) => !shown.has(line.id));
-  const now = rest.filter((line) => line.from <= rating);
-  const later = rest.filter((line) => line.from > rating);
+  // Lines from openings the player actually reaches come first, weakest results first.
+  const { personal, now, later } = useMemo(() => openingOrder(profile?.openings ?? [], rating), [profile, rating]);
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
