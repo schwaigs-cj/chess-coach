@@ -1,10 +1,13 @@
 import { Chess } from 'chess.js';
+import Constants from 'expo-constants';
 import type { Engine, EngineMove, EngineOptions, Evaluation } from './types';
 
 // Stockfish running in a Web Worker (web only). The worker script and its
 // .wasm file are served from public/stockfish/ (see scripts/copy-engine.mjs).
 
-const WORKER_URL = '/stockfish/stockfish.js';
+// Prefixed with the web build's base path so it also works under a subpath.
+const BASE_URL = Constants.expoConfig?.experiments?.baseUrl ?? '';
+const WORKER_URL = `${BASE_URL}/stockfish/stockfish.js`;
 /** Lowest strength Stockfish's own limiter supports. */
 const MIN_UCI_ELO = 1320;
 const MAX_UCI_ELO = 3190;

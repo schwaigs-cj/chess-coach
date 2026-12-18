@@ -42,5 +42,6 @@
     "lint": "expo lint",
     "icons": "node scripts/make-icons.mjs"
   },
-  "private": true
+  "private": true,
+  "license": "GPL-3.0-or-later"
 }
