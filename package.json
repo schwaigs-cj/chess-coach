@@ -34,5 +34,6 @@
     "typecheck": "tsc --noEmit",
     "postinstall": "node scripts/copy-engine.mjs"
   },
-  "private": true
+  "private": true,
+  "license": "GPL-3.0-or-later"
 }

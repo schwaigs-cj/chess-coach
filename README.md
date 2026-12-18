@@ -47,8 +47,7 @@ To build locally under the same subpath: `WEB_BASE_URL=/chess-coach npx expo exp
 6. **Study plan** – opening trainer with spaced repetition, puzzles from your own blunders
 7. **Ship** – TestFlight, web deploy, account deletion, privacy policy, usage caps
 
-## Open decision
+## License
 
-Stockfish is GPL-licensed. Before anyone else gets a build, either open-source the app
-(engine stays on-device) or keep it closed and run the engine on a server. The engine
-interface exists so that either choice is a local swap.
+GPL-3.0-or-later (see `LICENSE`). The app bundles Stockfish, which is GPL-licensed, so the
+app's source is published under the same terms and the engine runs on the player's device.
