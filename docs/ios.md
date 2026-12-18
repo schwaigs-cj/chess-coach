@@ -41,13 +41,14 @@ EAS builds and signs in the cloud. You need an Apple Developer account ($99/year
    npx eas-cli@latest login
    npx eas-cli@latest init
    ```
-3. **Build and upload:**
+3. **Build and upload** in one step (about 20 minutes, in the cloud):
    ```bash
-   npx eas-cli@latest build --platform ios --profile production
-   npx eas-cli@latest submit --platform ios --latest
+   npm run testflight
    ```
-   EAS creates the certificates and App Store Connect record on first run. Build numbers
-   increase automatically.
+   That's `eas build --platform ios --profile production --auto-submit`. Sign in with your
+   Apple ID when asked and let EAS create the certificates and the App Store Connect app.
+   Build numbers increase automatically. Commit the `extra.eas.projectId` that `eas init`
+   adds to `app.json`.
 4. In App Store Connect, add yourself as an internal tester under TestFlight.
 
 Other profiles in `eas.json`: `simulator` (a build for the Xcode simulator) and `preview`
