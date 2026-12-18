@@ -70,10 +70,12 @@ export async function judgeAttempt(lesson: Lesson, uci: string, evaluate: Evalua
   const replyMove = replyUci ? applyUci(after.fen(), replyUci) : null;
   const reply = replyMove ? { uci: replyUci!, san: replyMove.move.san } : undefined;
 
-  return { kind: 'worse', move, win, reply, message: worseReason(lesson, after, win, loss, reply) };
+  const mated = verdict.mateIn !== undefined && (lesson.color === 'w' ? verdict.mateIn < 0 : verdict.mateIn > 0);
+  return { kind: 'worse', move, win, reply, message: worseReason(lesson, after, win, loss, reply, mated ? Math.abs(verdict.mateIn!) : undefined) };
 }
 
-function worseReason(lesson: Lesson, after: Chess, win: number, loss: number, reply?: UciMove) {
+function worseReason(lesson: Lesson, after: Chess, win: number, loss: number, reply?: UciMove, mateIn?: number) {
+  if (mateIn) return `That allows a forced checkmate in ${mateIn}${reply ? `, starting with ${reply.san}` : ''}. Try again.`;
   if (reply) {
     const fen = after.fen();
     const next = applyUci(fen, reply.uci);

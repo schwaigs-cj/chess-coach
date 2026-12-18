@@ -182,14 +182,18 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
     (async () => {
       const extra: Frame[] = [];
       let at = frames[frames.length - 2]?.fen;
-      for (let i = 0; at && i < EXTRA_PLIES; i++) {
+      // A forced mate is played out to the end; anything else only while it captures or checks.
+      const mating = lesson.mateAfter !== undefined && Math.abs(lesson.mateAfter) <= 3;
+      const limit = mating ? 2 * Math.abs(lesson.mateAfter!) - 2 : EXTRA_PLIES;
+      for (let i = 0; at && i < limit; i++) {
         const verdict = await evaluate(at).catch(() => null);
         const best = verdict?.bestMove;
         if (!best) break;
         const uci = best.from + best.to + (best.promotion ?? '');
         const next = applyUci(at, uci);
-        if (!next || !(next.move.captured || next.chess.inCheck())) break;
-        extra.push({ fen: next.chess.fen(), move: { uci, san: next.move.san }, text: describeMove(at, uci, i % 2 === 0) });
+        if (!next || !(mating || next.move.captured || next.chess.inCheck())) break;
+        const line = describeMove(at, uci, i % 2 === 0);
+        extra.push({ fen: next.chess.fen(), move: { uci, san: next.move.san }, text: `Best play goes on: ${line[0].toLowerCase()}${line.slice(1)}` });
         at = next.chess.fen();
         if (next.chess.isGameOver()) break;
       }
@@ -333,7 +337,7 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
       <View style={[styles.column, { width: size }]}>
         <StepBar
           total={position ? position.of : LEARN_PHASES.length}
-          done={position ? position.at : stepIndex}
+          done={position ? position.at : stepIndex + (phase === 'recap' ? 1 : 0)}
           testID="lesson-progress"
         />
         <Text style={styles.label}>

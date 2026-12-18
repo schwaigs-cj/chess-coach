@@ -151,6 +151,12 @@ describe('judging a try', () => {
     expect(attempt!.reply!.san).toBe('bxa6');
   });
 
+  it('says when a try allows a forced mate', async () => {
+    const mate = lessonOf(scholars(), 5);
+    const attempt = await judgeAttempt(mate, 'a7a6', async () => ({ scoreCp: 10_000, mateIn: 1, bestMove: { from: 'h5', to: 'f7' } }));
+    expect(attempt!.message).toBe('That allows a forced checkmate in 1, starting with Qxf7#. Try again.');
+  });
+
   it('falls back to the engine numbers when there is no simple reason', async () => {
     const attempt = await judgeAttempt(lesson, 'a2a3', async () => ({ scoreCp: 0, bestMove: { from: 'b8', to: 'c6' } }));
     expect(attempt!.kind).toBe('worse');
