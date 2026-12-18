@@ -42,6 +42,12 @@
           "backgroundColor": "#1E1C19"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "8b7a8a2c-9dcf-402d-99a2-0029684bcada"
+      }
+    },
+    "owner": "cjschwaig"
   }
 }
