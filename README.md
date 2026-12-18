@@ -18,6 +18,16 @@ Accounts are optional during development. To enable sign-in, copy `.env.example`
 `.env.local`, fill in a Supabase project's URL and anon key, and apply
 `supabase/migrations/`.
 
+## Deploy (web)
+
+`.github/workflows/deploy-web.yml` builds the web app and publishes it to GitHub Pages on
+every push to `main`, at `https://<owner>.github.io/chess-coach/`. One-time setup: in the
+repo's **Settings > Pages**, set **Source** to **GitHub Actions**. Add
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` as repository secrets to
+turn on sign-in in the deployed site.
+
+To build locally under the same subpath: `WEB_BASE_URL=/chess-coach npx expo export -p web`.
+
 ## Layout
 
 - `src/app/` – screens (Expo Router)
@@ -37,8 +47,7 @@ Accounts are optional during development. To enable sign-in, copy `.env.example`
 6. **Study plan** – opening trainer with spaced repetition, puzzles from your own blunders
 7. **Ship** – TestFlight, web deploy, account deletion, privacy policy, usage caps
 
-## Open decision
+## License
 
-Stockfish is GPL-licensed. Before anyone else gets a build, either open-source the app
-(engine stays on-device) or keep it closed and run the engine on a server. The engine
-interface exists so that either choice is a local swap.
+GPL-3.0-or-later (see `LICENSE`). The app bundles Stockfish, which is GPL-licensed, so the
+app's source is published under the same terms and the engine runs on the player's device.
