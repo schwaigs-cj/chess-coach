@@ -28,7 +28,9 @@ export default function RootLayout() {
         <Stack.Screen name="plan" options={{ title: 'Study plan' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
-        <Stack.Screen name="train/mistakes" options={{ title: 'Your mistakes' }} />
+        <Stack.Screen name="train/lessons" options={{ title: 'Blunder lessons' }} />
+        <Stack.Screen name="train/lesson" options={{ title: 'Lesson' }} />
+        <Stack.Screen name="train/mistakes" options={{ title: 'Mixed review' }} />
         <Stack.Screen name="train/puzzles" options={{ title: 'Puzzles' }} />
         <Stack.Screen name="train/openings" options={{ title: 'Openings' }} />
         <Stack.Screen name="train/opening/[id]" options={{ title: 'Opening' }} />

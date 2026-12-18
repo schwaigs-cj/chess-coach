@@ -178,7 +178,7 @@ describe('study plan', () => {
       weeklyMinutes: 300,
     });
     const tactics = plan.tasks.find((t) => t.category === 'tactics')!;
-    expect(tactics.href).toBe('/train/mistakes?leak=hung-piece');
+    expect(tactics.href).toBe('/train/lessons?leak=hung-piece');
     expect(plan.tasks.find((t) => t.category === 'strategy')!.href).toBe('/game/g1');
     expect(plan.today.map((t) => t.category)).not.toContain('tactics');
   });

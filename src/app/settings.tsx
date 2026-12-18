@@ -10,6 +10,7 @@ import { STORAGE_KEYS } from '../lib/settings';
 import { supabase } from '../lib/supabase';
 import { clearLog } from '../lib/train/log';
 import { clearDeck } from '../lib/train/srs';
+import { clearProgress } from '../lib/lessons/progress';
 import { theme } from '../lib/theme';
 
 /** A button that asks for a second tap before doing something that can't be undone. */
@@ -82,6 +83,7 @@ export default function SettingsScreen() {
             onConfirm={async () => {
               await clearDeck();
               await clearLog();
+              await clearProgress();
               setMessage('Training progress has been reset.');
             }}
           />
