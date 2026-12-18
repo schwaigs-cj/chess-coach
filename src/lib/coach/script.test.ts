@@ -123,3 +123,14 @@ describe('consequence lines', async () => {
     expect(stepLine(steps[1], 'b', 1, 3, 42).text).toBe('Then you play e5.');
   });
 });
+
+describe('retrying the game move', async () => {
+  const { gameMoveAgain } = await import('./script');
+  it('says what it cost without naming the better move', () => {
+    const text = gameMoveAgain(moves[5]);
+    expect(text).toBe(
+      "That's the move from your game. It took your winning chances from 50% to 0%. Qxf7# is the reply that punishes it. Try something else.",
+    );
+    expect(text).not.toContain('Qe7');
+  });
+});

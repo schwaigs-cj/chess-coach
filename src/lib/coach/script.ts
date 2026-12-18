@@ -135,3 +135,11 @@ export function canRetry(move: AnalysedMove | undefined, label: MoveLabel | unde
     move.bestUci !== move.uci
   );
 }
+
+/** Feedback when a retry repeats the game move: what it cost, without giving the answer away. */
+export function gameMoveAgain(move: AnalysedMove): string {
+  const reply = move.punishSan ? ` ${move.punishSan} is the reply that punishes it.` : '';
+  return `That's the move from your game. It took your winning chances from ${pct(move.winBefore)} to ${pct(
+    move.winAfter,
+  )}.${reply} Try something else.`;
+}

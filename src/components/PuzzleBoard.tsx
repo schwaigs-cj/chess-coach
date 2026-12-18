@@ -4,6 +4,8 @@ import { Chess, type Color } from 'chess.js';
 import { Button } from './Button';
 import { Chessboard, type BoardMove } from './Chessboard';
 import type { Arrow } from './BoardArrows';
+import { describeMove } from '../lib/lessons/lesson';
+import { explainSolution, explainWrong, hintFor } from '../lib/train/feedback';
 import { theme } from '../lib/theme';
 
 type Props = {
@@ -18,6 +20,11 @@ type Props = {
    * it. Only consulted for single-move puzzles.
    */
   judge?: (fenAfter: string) => Promise<boolean>;
+  /**
+   * A better explanation for a wrong try than the board alone can give, e.g.
+   * the engine's verdict when the player repeats their game move.
+   */
+  explainTry?: (uci: string) => string | undefined;
   /** Called once, as soon as the outcome is known. `clean` = no wrong tries, no reveal. */
   onDone: (clean: boolean) => void;
   reservedHeight?: number;
@@ -26,7 +33,7 @@ type Props = {
 const uciOf = (move: { from: string; to: string; promotion?: string }) => move.from + move.to + (move.promotion ?? '');
 
 /** One puzzle. Remount (change `key`) for the next. */
-export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, onDone, reservedHeight = 300 }: Props) {
+export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, explainTry, onDone, reservedHeight = 300 }: Props) {
   const { width, height } = useWindowDimensions();
   const size = Math.floor(Math.max(240, Math.min(width - 24, height - reservedHeight, 560)) / 8) * 8;
   const userColor = fen.split(' ')[1] as Color;
@@ -36,6 +43,12 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, onDone, re
   const [played, setPlayed] = useState(lastMove);
   const [state, setState] = useState<'solving' | 'checking' | 'wrong' | 'solved' | 'revealed'>('solving');
   const [hint, setHint] = useState<Arrow[] | undefined>();
+  /** The first hint: the square of the piece to move. */
+  const [hintSquare, setHintSquare] = useState<string | undefined>();
+  /** Why the last try was right or wrong, in a sentence or two. */
+  const [note, setNote] = useState('');
+  /** Every move played so far, the solver's and the replies, for the closing summary. */
+  const line = useRef<string[]>([]);
   const mistakes = useRef(0);
   const reported = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -60,10 +73,17 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, onDone, re
   /** Accepts the user's move, then plays the reply or ends the puzzle. */
   function advance(from: string, uci: string, at: number) {
     const after = apply(from, uci);
+    line.current.push(uci);
+    setHintSquare(undefined);
     const next = at + 1;
-    if (next >= solution.length || after.isGameOver()) return finish(mistakes.current === 0, 'solved');
+    if (next >= solution.length || after.isGameOver()) {
+      setNote(explainSolution(fen, line.current));
+      return finish(mistakes.current === 0, 'solved');
+    }
+    setNote(describeMove(from, uci, true));
     setState('checking');
     later(() => {
+      line.current.push(solution[next]);
       const replied = apply(after.fen(), solution[next]);
       setPosition(replied.fen());
       setStep(next + 1);
@@ -72,7 +92,8 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, onDone, re
     }, 450);
   }
 
-  function reject() {
+  function reject(uci: string) {
+    setNote(explainTry?.(uci) ?? explainWrong(position, uci));
     mistakes.current++;
     setState('wrong');
     // Failing is known at the first wrong try; report it so it gets rescheduled.
@@ -102,13 +123,22 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, onDone, re
       setState('checking');
       if (await judge(trial.fen())) return advance(position, uci, step);
     }
-    reject();
+    reject(uci);
+  }
+
+  function showHint() {
+    mistakes.current++;
+    const expected = solution[step];
+    setHintSquare(expected.slice(0, 2));
+    setNote(hintFor(position, expected));
   }
 
   function reveal() {
     mistakes.current++;
     const expected = solution[step];
     setHint([{ from: expected.slice(0, 2), to: expected.slice(2, 4), tone: 'green' } as Arrow]);
+    setHintSquare(undefined);
+    setNote(explainSolution(position, solution.slice(step)));
     finish(false, 'revealed');
   }
 
@@ -137,6 +167,7 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, onDone, re
         lastMove={played}
         onMove={onMove}
         hints={hint}
+        highlights={hintSquare ? [hintSquare] : undefined}
       />
       <View style={[styles.panel, { width: size }]}>
         <Text
@@ -145,10 +176,26 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, onDone, re
         >
           {message}
         </Text>
+        {note !== '' && (
+          <Text style={styles.note} testID="puzzle-note">
+            {note}
+          </Text>
+        )}
         {!done && (
           <Text style={styles.dim}>{userColor === 'w' ? 'White' : 'Black'} to move.</Text>
         )}
-        {!done && <Button title="Show the answer" variant="secondary" onPress={reveal} />}
+        {!done && (
+          <View style={styles.row}>
+            {!hintSquare && (
+              <View style={styles.cell}>
+                <Button title="Hint" variant="secondary" onPress={showHint} />
+              </View>
+            )}
+            <View style={styles.cell}>
+              <Button title="Show the answer" variant="secondary" onPress={reveal} />
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -161,4 +208,7 @@ const styles = StyleSheet.create({
   good: { color: theme.accent },
   bad: { color: theme.danger },
   dim: { color: theme.textDim, fontSize: 14 },
+  note: { color: theme.text, fontSize: 15, lineHeight: 22 },
+  row: { flexDirection: 'row', gap: 8 },
+  cell: { flex: 1 },
 });
