@@ -18,6 +18,16 @@ Accounts are optional during development. To enable sign-in, copy `.env.example`
 `.env.local`, fill in a Supabase project's URL and anon key, and apply
 `supabase/migrations/`.
 
+## Deploy (web)
+
+`.github/workflows/deploy-web.yml` builds the web app and publishes it to GitHub Pages on
+every push to `main`, at `https://<owner>.github.io/chess-coach/`. One-time setup: in the
+repo's **Settings > Pages**, set **Source** to **GitHub Actions**. Add
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` as repository secrets to
+turn on sign-in in the deployed site.
+
+To build locally under the same subpath: `WEB_BASE_URL=/chess-coach npx expo export -p web`.
+
 ## Layout
 
 - `src/app/` – screens (Expo Router)
