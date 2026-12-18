@@ -128,6 +128,31 @@ export function forkTargets(fen: string, uci: string): Target[] {
   return targets;
 }
 
+/** A capture answered by a recapture on the same square: what each side took. */
+export type Exchange = { took: Target; lost: Target; /** Pawns gained by the side that captured first (negative = lost). */ net: number };
+
+export function exchangeOf(fen: string, uci: string, replyUci: string | undefined): Exchange | null {
+  if (!replyUci) return null;
+  const first = applyUci(fen, uci);
+  if (!first?.move.captured) return null;
+  const lost = captureOf(first.chess.fen(), replyUci);
+  if (!lost || lost.square !== first.move.to) return null;
+  const took = { type: first.move.captured, square: first.move.to as Square };
+  return { took, lost, net: VALUE[took.type] - VALUE[lost.type] };
+}
+
+/**
+ * Plain words for an exchange you started, to follow the move's name:
+ * "takes their knight, but Qxd5 takes your bishop back: an even trade of material."
+ */
+export function exchangeText(replySan: string, ex: Exchange) {
+  const head = `takes their ${PIECE_NAME[ex.took.type]}, but ${replySan} takes your ${PIECE_NAME[ex.lost.type]} back`;
+  if (ex.net === 0) return `${head}: an even trade of material.`;
+  const n = Math.abs(ex.net);
+  const pawns = `${n} pawn${n === 1 ? '' : 's'}`;
+  return ex.net > 0 ? `${head}, and you still come out ${pawns} up.` : `${head}: you come out about ${pawns} down.`;
+}
+
 function moveOf(fen: string, uci: string | undefined): UciMove | undefined {
   if (!uci) return undefined;
   const played = applyUci(fen, uci);
@@ -199,6 +224,12 @@ function happenedText(f: Facts): string {
       what = `${you}. There’s no single trick behind it: the engine simply rates the position lower afterwards.`;
       break;
   }
+
+  // A capture that gets recaptured is a trade, whatever the motif: say what changed hands.
+  // Mates outrank material, so those keep their own words.
+  const traded = !f.unit.endsWith('mate') && exchangeOf(f.fen, f.played.uci, f.punish?.uci);
+  if (traded)
+    what = `${you}. It ${exchangeText(punish!, traded)}${traded.net >= 0 ? ' So the material is fine; what costs you is the position after the trade.' : ''}`;
 
   let reply = '';
   if (f.punish && f.gameReply) {
@@ -288,6 +319,13 @@ export function buildLesson(game: ImportedGame, analysis: GameAnalysis, move: An
   const fenAfterPlayed = playedAt.chess.fen();
   const previous = analysis.moves[move.ply - 1];
   const next = analysis.moves[move.ply + 1];
+  const punish = moveOf(fenAfterPlayed, analysis.evals[move.ply + 1]?.best);
+  // The analysis calls a capture that gets recaptured a hanging piece. When the
+  // trade is even or better, the piece wasn't really hanging: file the lesson
+  // the way the analysis files a loss with no simple trick.
+  const trade = exchangeOf(move.fenBefore, move.uci, punish?.uci);
+  const unit: Unit =
+    move.motif === 'hung-piece' && trade && trade.net >= 0 ? (move.cls === 'blunder' ? 'tactic' : 'positional') : move.motif;
 
   const facts: Facts = {
     id: `m:${game.id}:${move.ply}`,
@@ -295,15 +333,16 @@ export function buildLesson(game: ImportedGame, analysis: GameAnalysis, move: An
     ply: move.ply,
     opponent: game.opponent,
     color: move.color,
-    moveNumber: `${Math.floor(move.ply / 2) + 1}${move.color === 'w' ? '.' : '…'}`,
+    // From the position itself, so games that start from a set-up position number correctly.
+    moveNumber: `${move.fenBefore.split(' ')[5] ?? Math.floor(move.ply / 2) + 1}${move.color === 'w' ? '.' : '…'}`,
     cls: move.cls,
-    unit: move.motif,
+    unit,
     fen: move.fenBefore,
     lastMove: previous ? { from: previous.uci.slice(0, 2), to: previous.uci.slice(2, 4) } : undefined,
     played: { uci: move.uci, san: move.san },
     best,
     fenAfterPlayed,
-    punish: moveOf(fenAfterPlayed, analysis.evals[move.ply + 1]?.best),
+    punish,
     gameReply: next ? { uci: next.uci, san: next.san } : undefined,
     winBefore: move.winBefore,
     winAfter: move.winAfter,

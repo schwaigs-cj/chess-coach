@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import type { Evaluation } from '../engine/types';
 import { winPercentFor } from '../analysis/math';
 import { applyUci, isFork, materialWonBy } from '../analysis/tactics';
-import { captureOf, forkTargets, PIECE_NAME, type Lesson, type UciMove } from './lesson';
+import { captureOf, exchangeOf, exchangeText, forkTargets, PIECE_NAME, type Lesson, type UciMove } from './lesson';
 
 // Judges one try at a lesson position. The rule that matters: a move is only
 // called worse when the engine says so, and the reason given is one the app
@@ -71,11 +71,18 @@ export async function judgeAttempt(lesson: Lesson, uci: string, evaluate: Evalua
   const reply = replyMove ? { uci: replyUci!, san: replyMove.move.san } : undefined;
 
   const mated = verdict.mateIn !== undefined && (lesson.color === 'w' ? verdict.mateIn < 0 : verdict.mateIn > 0);
-  return { kind: 'worse', move, win, reply, message: worseReason(lesson, after, win, loss, reply, mated ? Math.abs(verdict.mateIn!) : undefined) };
+  return { kind: 'worse', move, win, reply, message: worseReason(lesson, move, after, win, loss, reply, mated ? Math.abs(verdict.mateIn!) : undefined) };
 }
 
-function worseReason(lesson: Lesson, after: Chess, win: number, loss: number, reply?: UciMove, mateIn?: number) {
+function worseReason(lesson: Lesson, move: UciMove, after: Chess, win: number, loss: number, reply?: UciMove, mateIn?: number) {
   if (mateIn) return `That allows a forced checkmate in ${mateIn}${reply ? `, starting with ${reply.san}` : ''}. Try again.`;
+  const numbers = `about ${Math.round(win)}% winning chances instead of ${Math.round(lesson.winBefore)}%`;
+  // A capture answered by a recapture is a trade: say what changed hands, not just the last capture.
+  const ex = reply && exchangeOf(lesson.fen, move.uci, reply.uci);
+  if (ex) {
+    const trade = `${move.san} ${exchangeText(reply!.san, ex)}`;
+    return ex.net < 0 ? `${trade} Try again.` : `${trade} The engine still rates the position lower afterwards (${numbers}). Try again.`;
+  }
   if (reply) {
     const fen = after.fen();
     const next = applyUci(fen, reply.uci);

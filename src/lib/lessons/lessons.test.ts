@@ -6,7 +6,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem
 import type { AnalysedMove, GameAnalysis, MoveClass, PositionEval } from '../analysis/types';
 import type { ImportedGame } from '../import/types';
 import { judgeAttempt } from './attempt';
-import { buildLesson, collectLessons, describeMove, groupByUnit, type Lesson } from './lesson';
+import { buildLesson, collectLessons, describeMove, exchangeOf, exchangeText, groupByUnit, type Lesson } from './lesson';
 import { nextStep, pointsOf, practiceQueue, stageOf, summarise } from './progress';
 
 type Verdict = Partial<AnalysedMove> & { cls?: MoveClass; evalAfter?: Partial<PositionEval> };
@@ -61,6 +61,12 @@ const hungKnight = () =>
     4: { cls: 'mistake', winBefore: 55, winAfter: 25, loss: 30, motif: 'hung-piece', bestUci: 'd2d4', bestSan: 'd4', evalAfter: { best: 'd6e5' } },
   });
 
+// 1.e4 Nf6 2.e5 Nd5 3.Bc4 e6 4.Bxd5 exd5: White (you) trades bishop for knight, which the analysis flags.
+const trade = () =>
+  fixture('trade', 'w', ['e4', 'Nf6', 'e5', 'Nd5', 'Bc4', 'e6', 'Bxd5', 'exd5'], {
+    6: { cls: 'mistake', winBefore: 60, winAfter: 45, loss: 15, motif: 'hung-piece', bestUci: 'd2d4', bestSan: 'd4', evalAfter: { best: 'e6d5' } },
+  });
+
 const lessonOf = ({ game, analysis }: ReturnType<typeof fixture>, ply: number) =>
   buildLesson(game, analysis, analysis.moves[ply])!;
 
@@ -84,7 +90,8 @@ describe('lesson text', () => {
 
   it('names the hanging piece and confirms the fix removes the threat', () => {
     const lesson = lessonOf(hungKnight(), 4);
-    expect(lesson.text.happened).toContain('left your knight on e5 loose: dxe5 wins it');
+    expect(lesson.text.happened).toContain('It takes their pawn, but dxe5 takes your knight back: you come out about 2 pawns down.');
+    expect(lesson.unit).toBe('hung-piece');
     expect(lesson.text.why).toContain('dxe5');
     expect(lesson.text.why).toContain('near 55%');
   });
@@ -109,6 +116,33 @@ describe('lesson text', () => {
     const queen = lessonOf(freeQueen(), 4);
     expect(describeMove(queen.fen, 'f3h4', true)).toBe('You play Nxh4, takes their queen.');
     expect(describeMove(queen.fenAfterPlayed, 'h4e4', false)).toBe('They play Qxe4+, takes your pawn, with check.');
+  });
+});
+
+describe('exchanges', () => {
+  it('calls an even capture-and-recapture a trade, not a hanging piece', () => {
+    const lesson = lessonOf(trade(), 6);
+    expect(lesson.unit).toBe('positional');
+    expect(lesson.text.happened).toContain('You played 4. Bxd5. It takes their knight, but exd5 takes your bishop back: an even trade of material. So the material is fine; what costs you is the position after the trade.');
+    expect(lesson.text.happened).not.toContain('loose');
+  });
+
+  it('counts what each side took', () => {
+    const fen = new Chess();
+    for (const san of ['e4', 'e5', 'Qh5', 'Nc6']) fen.move(san);
+    const ex = exchangeOf(fen.fen(), 'h5e5', 'c6e5')!;
+    expect(ex.net).toBe(-8);
+    expect(exchangeText('Nxe5', ex)).toBe('takes their pawn, but Nxe5 takes your queen back: you come out about 8 pawns down.');
+    expect(exchangeOf(fen.fen(), 'g1f3', 'c6e5')).toBeNull();
+  });
+
+  it('explains a worse try that is really a trade', async () => {
+    const base = lessonOf(freeQueen(), 4);
+    const chess = new Chess();
+    for (const san of ['e4', 'e5', 'Qh5', 'Nc6']) chess.move(san);
+    const lesson = { ...base, fen: chess.fen(), color: 'w' as const, played: { uci: 'a2a3', san: 'a3' }, best: { uci: 'f1c4', san: 'Bc4' }, winBefore: 55 };
+    const attempt = await judgeAttempt(lesson, 'h5e5', async () => ({ scoreCp: -900, bestMove: { from: 'c6', to: 'e5' } }));
+    expect(attempt!.message).toBe('Qxe5+ takes their pawn, but Nxe5 takes your queen back: you come out about 8 pawns down. Try again.');
   });
 });
 
