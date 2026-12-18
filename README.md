@@ -61,6 +61,11 @@ real account yet.
 To use a different project: apply the migrations, put its URL and publishable key in
 `.env.local`, enable email sign-in (and Sign in with Apple for iPhone), then:
 
+- In **Authentication → Emails**, edit both the **Confirm signup** and **Magic link**
+  templates so they show the code, for example `<p>Your code: {{ .Token }}</p>`. The app
+  signs in with a typed code; Supabase's default templates only send a link, so a new
+  player gets an email they can't use.
+
 ```bash
 npx supabase secrets set ANTHROPIC_API_KEY=YOUR_KEY --project-ref YOUR_PROJECT_REF
 npx supabase functions deploy coach delete-account --project-ref YOUR_PROJECT_REF
