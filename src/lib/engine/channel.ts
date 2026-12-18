@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+
 /**
  * A line-based connection to one running Stockfish process. The web build
  * talks to a Web Worker directly; the iPhone build talks to a worker inside a
@@ -12,7 +14,9 @@ export type UciChannel = {
   close(): void;
 };
 
-const WORKER_URL = '/stockfish/stockfish.js';
+// Prefixed with the web build's base path so it also works under a subpath.
+const BASE_URL = Constants.expoConfig?.experiments?.baseUrl ?? '';
+const WORKER_URL = `${BASE_URL}/stockfish/stockfish.js`;
 
 /** Whether this platform can run Stockfish. Web: yes, where Web Workers exist. */
 export const stockfishAvailable = typeof Worker !== 'undefined';

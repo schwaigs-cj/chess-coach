@@ -37,6 +37,16 @@ npm run typecheck
 - **AI coach** (optional) – a Claude-written note on the profile or on a single mistake,
   through a server function so the API key stays off the device.
 
+## Deploy (web)
+
+`.github/workflows/deploy-web.yml` builds the web app and publishes it to GitHub Pages on
+every push to `main`, at `https://<owner>.github.io/chess-coach/`. One-time setup: in the
+repo's **Settings > Pages**, set **Source** to **GitHub Actions**. Add
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` as repository secrets to
+turn on sign-in in the deployed site.
+
+To build locally under the same subpath: `WEB_BASE_URL=/chess-coach npx expo export -p web`.
+
 ## Layout
 
 - `src/app/` – screens (Expo Router)
@@ -60,6 +70,11 @@ real account yet.
 To use a different project: apply the migrations, put its URL and publishable key in
 `.env.local`, enable email sign-in (and Sign in with Apple for iPhone), then:
 
+- In **Authentication → Emails**, edit both the **Confirm signup** and **Magic link**
+  templates so they show the code, for example `<p>Your code: {{ .Token }}</p>`. The app
+  signs in with a typed code; Supabase's default templates only send a link, so a new
+  player gets an email they can't use.
+
 ```bash
 npx supabase secrets set ANTHROPIC_API_KEY=YOUR_KEY --project-ref YOUR_PROJECT_REF
 npx supabase functions deploy coach delete-account --project-ref YOUR_PROJECT_REF
@@ -82,11 +97,10 @@ On a Mac with Xcode: `npx expo run:ios`. For TestFlight without a Mac, use EAS
 (`eas.json` is set up). Steps, how Stockfish runs on iPhone, and how to switch on Sign in
 with Apple are in [docs/ios.md](docs/ios.md).
 
-## Open decision: engine licence
+## License
 
-Stockfish is GPL-3.0. Before anyone outside gets a build, either open-source the app
-(engine stays on-device) or keep it closed and run the engine on a server. The engine
-interface exists so that either choice is a local swap.
+GPL-3.0-or-later (see `LICENSE`). The app bundles Stockfish, which is GPL-licensed, so the
+app's source is published under the same terms and the engine runs on the player's device.
 
 ## Credits
 

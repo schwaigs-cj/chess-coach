@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UciChannel } from './channel';
+
+// The web channel reads the base path from expo-constants, which pulls in React Native.
+vi.mock('expo-constants', () => ({ default: { expoConfig: {} } }));
 import { closeWorker, hostLost, hostReady, openWorker, receive, resetBridge, sendToWorker, type HostMessage } from './native/bridge';
 import { StockfishEngine } from './stockfishEngine';
 

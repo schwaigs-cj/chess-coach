@@ -45,5 +45,6 @@
     "icons": "node scripts/make-icons.mjs",
     "testflight": "npx eas-cli@latest build --platform ios --profile production --auto-submit"
   },
-  "private": true
+  "private": true,
+  "license": "GPL-3.0-or-later"
 }
