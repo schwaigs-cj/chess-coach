@@ -218,13 +218,10 @@ export default function GameReview() {
 
   // Speak the line for whatever is on the board. A short pause first, so
   // stepping quickly through moves doesn't start and cut off every line.
-  const { say: speakLine, stop: stopVoice } = voice;
+  const { say: speakLine } = voice;
   useEffect(() => {
-    if (!coach) return;
-    stopVoice();
-    const timer = setTimeout(() => speakLine(coach.speech), 350);
-    return () => clearTimeout(timer);
-  }, [coach, speakLine, stopVoice]);
+    if (coach) speakLine(coach.speech);
+  }, [coach, speakLine]);
 
   if (game === undefined) return <View style={styles.screen} />;
   if (game === null) {
