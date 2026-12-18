@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AnalysedMove, GameAnalysis } from '../analysis/types';
 import type { ImportedGame } from '../import/types';
 import { BAND_SPLIT, weeklySplit, summarise } from './advice';
-import { bandOf, levelOf } from './level';
+import { bandOf, fromAccount, levelOf } from './level';
 import { buildProfile, openingFamily } from './profile';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -71,6 +71,24 @@ describe('level', () => {
     expect(levelOf([lichess], null)?.rating).toBe(1250);
     expect(levelOf([], { seed: 900, estimate: 1010, games: [1, 2, 3] as never })).toMatchObject({ rating: 1010 });
     expect(levelOf([], null)).toBeNull();
+  });
+  it('uses the time class the player plays most, and skips placement when an account is linked', () => {
+    const chesscom = { source: 'chesscom' as const, username: 'a', ratings: { blitz: 900, rapid: 1250 }, lastSyncedAt: 0, gameCount: 3 };
+    const game = (timeClass: string, playedAt = 0, userRating?: number) =>
+      ({ source: 'chesscom', timeClass, playedAt, userRating }) as never;
+    const games = [game('blitz'), game('blitz'), game('rapid')];
+    expect(levelOf([chesscom], null, games)).toMatchObject({ rating: 900, source: 'Chess.com blitz' });
+    // An account wins over an unfinished or finished placement.
+    const placement = { seed: 900, estimate: 1500, games: [1, 2, 3] as never };
+    expect(levelOf([chesscom], placement, games)?.source).toBe('Chess.com blitz');
+    expect(fromAccount(levelOf([chesscom], placement, games))).toBe(true);
+    expect(fromAccount(levelOf([], placement))).toBe(false);
+    // No current ratings: fall back to the rating in the latest imported game.
+    const bare = { ...chesscom, ratings: {} };
+    expect(levelOf([bare], null, [game('rapid', 1, 1100), game('rapid', 2, 1180)])).toMatchObject({
+      rating: 1180,
+      source: 'Chess.com games',
+    });
   });
 });
 

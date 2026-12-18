@@ -19,6 +19,9 @@ import {
   type GameResult,
   type Placement,
 } from '../lib/placement';
+import { fromAccount, levelOf, type Level } from '../lib/coach/level';
+import { getAllGames } from '../lib/gameStore';
+import { loadAccounts } from '../lib/import';
 import { syncPlacement } from '../lib/sync';
 import { theme } from '../lib/theme';
 
@@ -31,8 +34,14 @@ export default function PlacementScreen() {
   const [placement, setPlacement] = useState<Placement | null>(null);
   // How many games this run aims for: 3, or 5 if the player asks for more.
   const [target, setTarget] = useState(MIN_GAMES);
+  // A rating from a linked Chess.com or Lichess account makes these games optional.
+  const [linked, setLinked] = useState<Level | null>(null);
 
   useEffect(() => {
+    Promise.all([loadAccounts(), getAllGames()]).then(([accounts, games]) => {
+      const level = levelOf(Object.values(accounts), null, games);
+      if (fromAccount(level)) setLinked(level);
+    });
     loadPlacement().then((saved) => {
       setPlacement(saved);
       if (!saved) setPhase('intro');
@@ -79,6 +88,22 @@ export default function PlacementScreen() {
       <ScrollView contentContainerStyle={styles.screen}>
         <View style={styles.column}>
           <Text style={styles.title}>Find your level</Text>
+          {linked ? (
+            <View style={styles.notice} testID="placement-linked">
+              <Text style={styles.noticeTitle}>You can skip this</Text>
+              <Text style={styles.body}>
+                Your level is already set at {linked.rating} from your {linked.source} rating. Placement games are
+                optional.
+              </Text>
+              <Button title="Back to your coach" onPress={() => router.replace('/')} />
+            </View>
+          ) : (
+            <View style={styles.notice}>
+              <Text style={styles.noticeTitle}>Already play on Chess.com or Lichess?</Text>
+              <Text style={styles.body}>Link your account instead. Your rating and games set your level, no test needed.</Text>
+              <Button title="Link an account" onPress={() => router.push('/accounts')} />
+            </View>
+          )}
           <Text style={styles.body}>
             Play {MIN_GAMES} games against a bot that adjusts to you. Pick where to start; it only sets
             the first opponent.
@@ -175,6 +200,8 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 440, gap: 14, marginTop: 20, paddingHorizontal: 12 },
   title: { color: theme.text, fontSize: 28, fontWeight: '800' },
   body: { color: theme.textDim, fontSize: 16, lineHeight: 23 },
+  notice: { backgroundColor: theme.panel, borderRadius: 10, padding: 16, gap: 10, borderLeftWidth: 4, borderLeftColor: theme.accent },
+  noticeTitle: { color: theme.text, fontSize: 17, fontWeight: '800' },
   option: { backgroundColor: theme.panel, borderRadius: 10, padding: 16, gap: 4 },
   optionTitle: { color: theme.text, fontSize: 17, fontWeight: '700' },
   optionDetail: { color: theme.textDim, fontSize: 14 },

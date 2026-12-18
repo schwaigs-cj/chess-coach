@@ -47,7 +47,10 @@ export default function StudyPlan() {
           <Text style={styles.goal}>{BAND_GOAL[band]}</Text>
           <Text style={styles.body}>{BAND_SKIP[band]}</Text>
           {!level && (
-            <Button title="Find your level" variant="secondary" onPress={() => router.push('/placement')} />
+            <>
+              <Button title="Link Chess.com or Lichess" variant="secondary" onPress={() => router.push('/accounts')} />
+              <Button title="Find my level with the bot" variant="secondary" onPress={() => router.push('/placement')} />
+            </>
           )}
           {!profile && (
             <Text style={styles.dim}>

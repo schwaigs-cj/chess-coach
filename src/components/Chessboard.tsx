@@ -23,6 +23,8 @@ type Props = {
   onPremove?: (move: { from: Square; to: Square } | null) => void;
   /** Arrows drawn by the app itself, e.g. the engine's suggested move. */
   hints?: Arrow[];
+  /** A small marker in the corner of one square, e.g. a move's review label. */
+  badge?: { square: string; text: string; color: string };
 };
 
 /**
@@ -185,6 +187,7 @@ export function Chessboard({
   premove,
   onPremove,
   hints,
+  badge,
 }: Props) {
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [selected, setSelected] = useState<Square | null>(null);
@@ -430,6 +433,46 @@ export function Chessboard({
         size={size}
         orientation={orientation}
       />
+      {badge && <SquareBadge {...badge} sq={sq} orientation={orientation} />}
+    </View>
+  );
+}
+
+function SquareBadge({
+  square,
+  text,
+  color,
+  sq,
+  orientation,
+}: {
+  square: string;
+  text: string;
+  color: string;
+  sq: number;
+  orientation: Color;
+}) {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  const col = orientation === 'w' ? file : 7 - file;
+  const row = orientation === 'w' ? 7 - rank : rank;
+  const d = Math.max(16, sq * 0.38);
+  return (
+    <View
+      pointerEvents="none"
+      testID="move-badge"
+      style={[
+        styles.badge,
+        {
+          width: d,
+          height: d,
+          borderRadius: d / 2,
+          backgroundColor: color,
+          left: Math.min((col + 1) * sq - d * 0.8, 8 * sq - d),
+          top: Math.max(0, row * sq - d * 0.2),
+        },
+      ]}
+    >
+      <Text style={[styles.badgeText, { fontSize: d * (text.length > 1 ? 0.48 : 0.6) }]}>{text}</Text>
     </View>
   );
 }
@@ -438,5 +481,13 @@ const styles = StyleSheet.create({
   board: { borderRadius: 4, overflow: 'hidden' },
   row: { flexDirection: 'row' },
   label: { position: 'absolute', fontWeight: '700' },
+  badge: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
+  },
+  badgeText: { color: '#ffffff', fontWeight: '900', textAlign: 'center' },
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
 });
