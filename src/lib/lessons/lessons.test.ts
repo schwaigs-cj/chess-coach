@@ -123,7 +123,7 @@ describe('exchanges', () => {
   it('calls an even capture-and-recapture a trade, not a hanging piece', () => {
     const lesson = lessonOf(trade(), 6);
     expect(lesson.unit).toBe('positional');
-    expect(lesson.text.happened).toContain('Bxd5 takes their knight, but exd5 takes your bishop back: an even trade of material.');
+    expect(lesson.text.happened).toContain('You played 4. Bxd5. It takes their knight, but exd5 takes your bishop back: an even trade of material. So the material is fine; what costs you is the position after the trade.');
     expect(lesson.text.happened).not.toContain('loose');
   });
 

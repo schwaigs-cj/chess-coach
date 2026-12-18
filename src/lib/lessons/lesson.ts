@@ -191,10 +191,7 @@ function happenedText(f: Facts): string {
     }
     case 'hung-piece': {
       const taken = f.punish && captureOf(f.fenAfterPlayed, f.punish.uci);
-      const ex = exchangeOf(f.fen, f.played.uci, f.punish?.uci);
-      what = ex
-        ? `${you}. It ${exchangeText(punish!, ex)}${ex.net >= 0 ? ' So the material is fine; what costs you is the position after the trade.' : ''}`
-        : taken
+      what = taken
         ? `${you}, and it left your ${nameOf(taken)} loose: ${punish} wins it.`
         : `${you}, and it left material loose${punish ? `: ${punish} wins it` : ''}.`;
       break;
@@ -229,8 +226,10 @@ function happenedText(f: Facts): string {
   }
 
   // A capture that gets recaptured is a trade, whatever the motif: say what changed hands.
-  const traded = f.unit !== 'hung-piece' && exchangeOf(f.fen, f.played.uci, f.punish?.uci);
-  if (traded) what += ` ${f.played.san} ${exchangeText(punish!, traded)}`;
+  // Mates outrank material, so those keep their own words.
+  const traded = !f.unit.endsWith('mate') && exchangeOf(f.fen, f.played.uci, f.punish?.uci);
+  if (traded)
+    what = `${you}. It ${exchangeText(punish!, traded)}${traded.net >= 0 ? ' So the material is fine; what costs you is the position after the trade.' : ''}`;
 
   let reply = '';
   if (f.punish && f.gameReply) {
