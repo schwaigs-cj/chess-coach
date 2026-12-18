@@ -72,9 +72,9 @@ To switch it on:
 
 ## Before anyone else gets a build
 
-- **Engine licence.** Stockfish is GPL-3.0 and now ships inside the iPhone app. Decide
-  between open-sourcing the app and moving the engine to a server before outside testers
-  (see the README).
+- **Engine licence.** Stockfish is GPL-3.0 and ships inside the iPhone app. That's covered
+  because the app is open source under GPL-3.0; link the source repository in the App Store
+  listing or the app's About screen.
 - **Privacy.** App Store Connect asks for a privacy policy URL; `docs/privacy-policy.md`
   is the text.
 - **Test on a real device.** The engine page was tested in Chromium; WebKit on iPhone uses
