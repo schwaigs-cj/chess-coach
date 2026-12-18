@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { Button } from '../components/Button';
-import { supabase } from '../lib/supabase';
+import { authProviderEnabled, supabase } from '../lib/supabase';
 import { theme } from '../lib/theme';
 
 export default function SignIn() {
@@ -15,7 +15,11 @@ export default function SignIn() {
   const [appleAvailable, setAppleAvailable] = useState(false);
 
   useEffect(() => {
-    if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleAvailable);
+    if (Platform.OS !== 'ios') return;
+    // Shown only once the device supports it and the Supabase project has Apple switched on.
+    Promise.all([AppleAuthentication.isAvailableAsync(), authProviderEnabled('apple')]).then(([device, project]) =>
+      setAppleAvailable(device && project),
+    );
   }, []);
 
   if (!supabase) {
@@ -35,6 +39,8 @@ export default function SignIn() {
       if (error) setError(error.message);
       else onSuccess();
     } catch (e) {
+      // Closing the Apple sheet isn't an error.
+      if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return;
       setError(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
       setBusy(false);

@@ -4,7 +4,7 @@ import type { ImportedGame, Source } from './import/types';
 
 // Imported games and their analyses live on the device. On web that is
 // IndexedDB, which comfortably holds thousands of games; elsewhere AsyncStorage
-// entries stand in until iPhone gets a proper database.
+// entries stand in (see the fallback below).
 
 const DB_NAME = 'chess-coach';
 const GAMES = 'games';
@@ -44,14 +44,39 @@ async function run<T>(
   });
 }
 
-// AsyncStorage fallback: each store is one JSON array.
+// AsyncStorage fallback (iPhone): each store is one JSON array, parsed once
+// and kept in memory. Writes run one at a time per store, because several
+// analysis engines save results in parallel and a read-modify-write that
+// overlapped another would silently drop a game.
 const fallbackKey = (name: StoreName) => `${name}.v1`;
-async function fallbackAll<T>(name: StoreName): Promise<T[]> {
-  const raw = await AsyncStorage.getItem(fallbackKey(name));
-  return raw ? (JSON.parse(raw) as T[]) : [];
+const fallbackCache = new Map<StoreName, Promise<unknown[]>>();
+const fallbackLocks = new Map<StoreName, Promise<unknown>>();
+
+function fallbackRows(name: StoreName): Promise<unknown[]> {
+  let rows = fallbackCache.get(name);
+  if (!rows) {
+    rows = AsyncStorage.getItem(fallbackKey(name)).then((raw) => (raw ? (JSON.parse(raw) as unknown[]) : []));
+    // Don't cache a failed read; try again next time.
+    rows.catch(() => fallbackCache.delete(name));
+    fallbackCache.set(name, rows);
+  }
+  return rows;
 }
-const fallbackSave = (name: StoreName, rows: unknown[]) =>
-  AsyncStorage.setItem(fallbackKey(name), JSON.stringify(rows));
+
+/** A copy, so callers can sort or filter it freely. */
+async function fallbackAll<T>(name: StoreName): Promise<T[]> {
+  return [...(await fallbackRows(name))] as T[];
+}
+
+function fallbackUpdate<T>(name: StoreName, change: (rows: T[]) => T[]) {
+  const job = (fallbackLocks.get(name) ?? Promise.resolve()).then(async () => {
+    const next = change(await fallbackAll<T>(name));
+    await AsyncStorage.setItem(fallbackKey(name), JSON.stringify(next));
+    fallbackCache.set(name, Promise.resolve(next));
+  });
+  fallbackLocks.set(name, job.catch(() => {}));
+  return job;
+}
 
 async function all<T>(name: StoreName): Promise<T[]> {
   return hasIndexedDb ? ((await run<T[]>(name, 'readonly', (s) => s.getAll())) ?? []) : fallbackAll<T>(name);
@@ -70,9 +95,11 @@ async function putAll<T>(name: StoreName, rows: T[], keyOf: (row: T) => string) 
     });
     return;
   }
-  const byKey = new Map((await fallbackAll<T>(name)).map((row) => [keyOf(row), row]));
-  for (const row of rows) byKey.set(keyOf(row), row);
-  await fallbackSave(name, [...byKey.values()]);
+  await fallbackUpdate<T>(name, (existing) => {
+    const byKey = new Map(existing.map((row) => [keyOf(row), row]));
+    for (const row of rows) byKey.set(keyOf(row), row);
+    return [...byKey.values()];
+  });
 }
 
 async function removeKeys<T>(name: StoreName, keys: string[], keyOf: (row: T) => string) {
@@ -84,7 +111,7 @@ async function removeKeys<T>(name: StoreName, keys: string[], keyOf: (row: T) =>
     return;
   }
   const doomed = new Set(keys);
-  await fallbackSave(name, (await fallbackAll<T>(name)).filter((row) => !doomed.has(keyOf(row))));
+  await fallbackUpdate<T>(name, (existing) => existing.filter((row) => !doomed.has(keyOf(row))));
 }
 
 const gameKey = (g: ImportedGame) => g.id;
@@ -125,5 +152,6 @@ export async function clearAllGameData() {
     await run(ANALYSES, 'readwrite', (s) => s.clear());
     return;
   }
+  await Promise.all([fallbackUpdate(GAMES, () => []), fallbackUpdate(ANALYSES, () => [])]);
   await AsyncStorage.multiRemove([fallbackKey(GAMES), fallbackKey(ANALYSES)]);
 }

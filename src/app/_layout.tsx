@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { EngineHost } from '../components/EngineHost';
 import { LaunchScreen } from '../components/LaunchScreen';
 import { Logo } from '../components/Logo';
 import { AuthProvider } from '../lib/auth';
@@ -8,6 +9,7 @@ import { theme } from '../lib/theme';
 export default function RootLayout() {
   return (
     <AuthProvider>
+      <EngineHost />
       <StatusBar style="light" />
       <Stack
         screenOptions={{
