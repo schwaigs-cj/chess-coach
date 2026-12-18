@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
-import { createEngine, type Engine } from '../engine';
+import { createEngine, strongEngineAvailable, type Engine } from '../engine';
 import { getAllAnalyses, getAnalysis, getGame, putAnalysis } from '../gameStore';
 import { analyseGame } from './analyseGame';
 import type { Evaluate, GameAnalysis } from './types';
@@ -11,8 +11,8 @@ import type { Evaluate, GameAnalysis } from './types';
 
 export const ANALYSIS_DEPTH = 14;
 
-/** Deep analysis needs Stockfish, which so far only the web build has. */
-export const analysisAvailable = Platform.OS === 'web' && typeof Worker !== 'undefined';
+/** Deep analysis needs Stockfish: a Web Worker on the web, a hidden WebView on iPhone. */
+export const analysisAvailable = strongEngineAvailable;
 
 export type QueueState = {
   /** Games waiting or in progress. */
@@ -38,7 +38,9 @@ function update(patch: Partial<QueueState>) {
 }
 
 function workerCount() {
-  const cores = typeof navigator !== 'undefined' ? (navigator.hardwareConcurrency ?? 2) : 2;
+  // React Native doesn't report core counts; every supported iPhone has at least 6.
+  const fallback = Platform.OS === 'web' ? 2 : 4;
+  const cores = typeof navigator !== 'undefined' ? (navigator.hardwareConcurrency ?? fallback) : fallback;
   return Math.max(1, Math.min(6, cores - 2));
 }
 
