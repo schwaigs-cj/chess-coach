@@ -1,4 +1,4 @@
-import type { LinkedAccount } from '../import/types';
+import type { ImportedGame, LinkedAccount } from '../import/types';
 import type { Placement } from '../placement';
 
 // The five rating bands from docs/coaching-strategy.md.
@@ -35,21 +35,50 @@ const TIME_CLASS_ORDER = ['rapid', 'blitz', 'classical', 'daily', 'correspondenc
 
 export type Level = { rating: number; band: Band; source: string };
 
+const SITE = { chesscom: 'Chess.com', lichess: 'Lichess' } as const;
+
+/** The time class the player uses most on a site, among those with a rating. */
+function mainTimeClass(ratings: Record<string, number>, games: ImportedGame[]) {
+  const played = new Map<string, number>();
+  for (const g of games) played.set(g.timeClass, (played.get(g.timeClass) ?? 0) + 1);
+  const rated = Object.keys(ratings).filter((t) => ratings[t] > 0);
+  if (rated.length === 0) return null;
+  return rated.sort(
+    (a, b) =>
+      (played.get(b) ?? 0) - (played.get(a) ?? 0) ||
+      TIME_CLASS_ORDER.indexOf(a) - TIME_CLASS_ORDER.indexOf(b),
+  )[0];
+}
+
 /**
- * The player's working rating, on roughly the Chess.com scale: a linked
- * account's rating when there is one (rapid first), otherwise the placement
- * estimate. Null until one of those exists.
+ * The player's working rating, on roughly the Chess.com scale. A linked
+ * account comes first: the rating in the time class they play most (rapid
+ * breaks ties), or failing that, their rating in their latest imported game.
+ * Without an account, the placement estimate. Null until one of those exists,
+ * so anyone with games on Chess.com or Lichess never needs the placement games.
  */
-export function levelOf(accounts: LinkedAccount[], placement: Placement | null): Level | null {
+export function levelOf(
+  accounts: LinkedAccount[],
+  placement: Placement | null,
+  games: ImportedGame[] = [],
+): Level | null {
   for (const source of ['chesscom', 'lichess'] as const) {
     const account = accounts.find((a) => a.source === source);
     if (!account) continue;
-    for (const timeClass of TIME_CLASS_ORDER) {
-      const raw = account.ratings[timeClass];
-      if (!raw) continue;
-      const rating = source === 'lichess' ? raw - LICHESS_OFFSET : raw;
-      const site = source === 'chesscom' ? 'Chess.com' : 'Lichess';
-      return { rating, band: bandOf(rating), source: `${site} ${timeClass}` };
+    const mine = games.filter((g) => g.source === source);
+    const adjust = (raw: number) => (source === 'lichess' ? raw - LICHESS_OFFSET : raw);
+
+    const timeClass = mainTimeClass(account.ratings, mine);
+    if (timeClass) {
+      const rating = adjust(account.ratings[timeClass]);
+      return { rating, band: bandOf(rating), source: `${SITE[source]} ${timeClass}` };
+    }
+    const latest = mine
+      .filter((g) => g.userRating)
+      .sort((a, b) => b.playedAt - a.playedAt)[0];
+    if (latest?.userRating) {
+      const rating = adjust(latest.userRating);
+      return { rating, band: bandOf(rating), source: `${SITE[source]} games` };
     }
   }
   if (placement && placement.games.length >= 3) {
@@ -57,3 +86,6 @@ export function levelOf(accounts: LinkedAccount[], placement: Placement | null):
   }
   return null;
 }
+
+/** True when the level comes from a linked account, so placement games are optional. */
+export const fromAccount = (level: Level | null) => level !== null && level.source !== 'placement games';

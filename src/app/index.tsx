@@ -4,7 +4,7 @@ import { Button } from '../components/Button';
 import { useAuth } from '../lib/auth';
 import { analysisAvailable, enqueueUnanalysed } from '../lib/analysis/queue';
 import { CATEGORY_LABEL, LEAK_INFO } from '../lib/coach/advice';
-import { BAND_GOAL } from '../lib/coach/level';
+import { BAND_GOAL, fromAccount } from '../lib/coach/level';
 import { usePlan } from '../lib/coach/usePlan';
 import { isRated, MIN_GAMES } from '../lib/placement';
 import { theme } from '../lib/theme';
@@ -47,14 +47,15 @@ export default function Home() {
           <View style={styles.card}>
             <Text style={styles.title}>Your AI chess coach</Text>
             <Text style={styles.body}>
-              Play a few games to find your level, or link your Chess.com or Lichess account. The coach then finds what
-              is costing you games and builds a plan around it.
+              Already play on Chess.com or Lichess? Link your account and the coach takes your level from your rating
+              and games, no test needed. New to online chess? Play {MIN_GAMES} quick games against the bot instead.
             </Text>
+            <Button title="Link Chess.com or Lichess" onPress={() => router.push('/accounts')} />
             <Button
-              title={placing ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})` : 'Find your level'}
+              title={placing ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})` : 'Find my level with the bot'}
+              variant="secondary"
               onPress={() => router.push('/placement')}
             />
-            <Button title="Link Chess.com or Lichess" variant="secondary" onPress={() => router.push('/accounts')} />
           </View>
         )}
 
@@ -120,7 +121,7 @@ export default function Home() {
           />
           <Tile title="Settings" detail={session ? 'Signed in' : configured ? 'Not signed in' : 'Guest mode'} href="/settings" />
         </View>
-        {level && (
+        {level && !fromAccount(level) && (
           <Button
             title={placement && isRated(placement) ? 'Review your placement' : 'Play placement games'}
             variant="secondary"

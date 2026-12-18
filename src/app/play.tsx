@@ -3,7 +3,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Color } from 'chess.js';
 import { Button } from '../components/Button';
 import { GameVsBot, type TimeControl } from '../components/GameVsBot';
-import { isRated, loadPlacement } from '../lib/placement';
+import { levelOf } from '../lib/coach/level';
+import { getAllGames } from '../lib/gameStore';
+import { loadAccounts } from '../lib/import';
+import { loadPlacement } from '../lib/placement';
 import { logActivity } from '../lib/train/log';
 import { theme } from '../lib/theme';
 
@@ -30,11 +33,12 @@ export default function Play() {
   const [time, setTime] = useState(DEFAULT_TIME);
   const [gameId, setGameId] = useState(0);
 
-  // Start at the player's estimated rating once they have one.
+  // Start at the player's rating once they have one: a linked account's, or the placement estimate.
   useEffect(() => {
-    loadPlacement().then((p) => {
-      if (p && isRated(p)) {
-        setLevel(Math.round(p.estimate / 100) * 100);
+    Promise.all([loadAccounts(), loadPlacement(), getAllGames()]).then(([accounts, placement, games]) => {
+      const found = levelOf(Object.values(accounts), placement, games);
+      if (found) {
+        setLevel(Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, Math.round(found.rating / 100) * 100)));
         setGameId((n) => n + 1);
       }
     });
