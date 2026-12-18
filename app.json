@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Chess Coach",
+    "name": "Blunder Buster",
     "slug": "chess-coach",
     "scheme": "chesscoach",
     "version": "1.0.0",
@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1E1C19",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

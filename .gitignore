@@ -42,3 +42,6 @@ yarn-error.*
 
 # Stockfish build, copied from node_modules by scripts/copy-engine.mjs
 /public/stockfish/
+
+# Supabase CLI working files
+supabase/.temp/

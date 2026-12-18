@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { LaunchScreen } from '../components/LaunchScreen';
+import { Logo } from '../components/Logo';
 import { AuthProvider } from '../lib/auth';
 import { theme } from '../lib/theme';
 
@@ -14,14 +16,25 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: theme.bg },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Chess Coach' }} />
+        <Stack.Screen name="index" options={{ title: 'Blunder Buster', headerTitle: () => <Logo /> }} />
         <Stack.Screen name="placement" options={{ title: 'Find your level' }} />
         <Stack.Screen name="play" options={{ title: 'Play the bot' }} />
         <Stack.Screen name="accounts" options={{ title: 'Linked accounts' }} />
         <Stack.Screen name="games" options={{ title: 'Your games' }} />
         <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
+        <Stack.Screen name="insights" options={{ title: 'Insights' }} />
+        <Stack.Screen name="plan" options={{ title: 'Study plan' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
+        <Stack.Screen name="train/mistakes" options={{ title: 'Your mistakes' }} />
+        <Stack.Screen name="train/puzzles" options={{ title: 'Puzzles' }} />
+        <Stack.Screen name="train/openings" options={{ title: 'Openings' }} />
+        <Stack.Screen name="train/opening/[id]" options={{ title: 'Opening' }} />
+        <Stack.Screen name="train/endgames" options={{ title: 'Endgames' }} />
+        <Stack.Screen name="train/endgame/[id]" options={{ title: 'Endgame' }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
       </Stack>
+      <LaunchScreen />
     </AuthProvider>
   );
 }

@@ -4,6 +4,7 @@ import type { Color } from 'chess.js';
 import { Button } from '../components/Button';
 import { GameVsBot, type TimeControl } from '../components/GameVsBot';
 import { isRated, loadPlacement } from '../lib/placement';
+import { logActivity } from '../lib/train/log';
 import { theme } from '../lib/theme';
 
 // The standard online time controls: minutes + seconds added per move.
@@ -55,6 +56,7 @@ export default function Play() {
         botElo={level}
         timeControl={TIME_CONTROLS[time].value}
         reservedHeight={440}
+        onGameOver={() => logActivity('game-played')}
       />
       <View style={styles.controls}>
         <View style={styles.chips}>
@@ -105,13 +107,13 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#45423e',
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepperText: { color: theme.text, fontSize: 22, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  chip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#45423e' },
+  chip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: theme.surface },
   chipOn: { backgroundColor: theme.accent },
   chipText: { color: theme.textDim, fontSize: 14, fontWeight: '700' },
   chipTextOn: { color: theme.accentText },

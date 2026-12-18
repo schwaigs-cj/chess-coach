@@ -21,6 +21,8 @@ type Props = {
   /** A move queued during the opponent's turn. Passing `onPremove` enables premoves. */
   premove?: { from: string; to: string } | null;
   onPremove?: (move: { from: Square; to: Square } | null) => void;
+  /** Arrows drawn by the app itself, e.g. the engine's suggested move. */
+  hints?: Arrow[];
 };
 
 /**
@@ -182,6 +184,7 @@ export function Chessboard({
   onMove,
   premove,
   onPremove,
+  hints,
 }: Props) {
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [selected, setSelected] = useState<Square | null>(null);
@@ -420,7 +423,10 @@ export function Chessboard({
         ))}
       </View>
       <BoardArrows
-        arrows={drag ? [...arrows.filter((a) => a.from !== drag.from || a.to !== drag.to), drag] : arrows}
+        arrows={[...(hints ?? []), ...arrows, ...(drag ? [drag] : [])].filter(
+          // Later arrows win when two share the same squares.
+          (a, i, list) => list.findLastIndex((b) => b.from === a.from && b.to === a.to) === i,
+        )}
         size={size}
         orientation={orientation}
       />

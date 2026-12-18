@@ -1,3 +1,4 @@
+import { backUpGames } from '../sync';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { countGames, deleteGames, putGames } from '../gameStore';
 import { fetchChessComGames, fetchChessComRatings } from './chesscom';
@@ -56,6 +57,8 @@ export async function syncAccount(source: Source, username: string, onProgress: 
     gameCount: await countGames(source),
   };
   await saveAccounts({ ...(await loadAccounts()), [source]: account });
+  // Signed-in users get a copy in their account; this never blocks the import.
+  void backUpGames(games, account);
   return { account, added: games.length };
 }
 

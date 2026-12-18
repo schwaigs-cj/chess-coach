@@ -14,7 +14,10 @@ export const supabase: SupabaseClient | null =
           storage: Platform.OS === 'web' ? undefined : AsyncStorage,
           autoRefreshToken: true,
           persistSession: true,
-          detectSessionInUrl: false,
+          // Web signs in with Google by leaving the page and coming back with a
+          // one-time code in the URL; PKCE lets the client swap it for a session.
+          flowType: Platform.OS === 'web' ? 'pkce' : 'implicit',
+          detectSessionInUrl: Platform.OS === 'web',
         },
       })
     : null;

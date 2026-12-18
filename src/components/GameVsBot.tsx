@@ -19,6 +19,10 @@ type Props = {
   /** Vertical space the parent needs around the board. */
   reservedHeight?: number;
   onGameOver?: (outcome: { result: GameResult; pgn: string }) => void;
+  /** Start from this position instead of the usual one (endgame drills). */
+  startFen?: string;
+  /** Shown beside the bot's clock instead of its rating. */
+  botLabel?: string;
 };
 
 /** How long the bot waits before replying, so its move never lands instantly. */
@@ -34,16 +38,25 @@ function formatClock(ms: number) {
 }
 
 /** One game against the bot. Remount (change `key`) to start another. */
-export function GameVsBot({ playerColor, botElo, rated, timeControl, reservedHeight = 300, onGameOver }: Props) {
+export function GameVsBot({
+  playerColor,
+  botElo,
+  rated,
+  timeControl,
+  reservedHeight = 300,
+  onGameOver,
+  startFen,
+  botLabel,
+}: Props) {
   const { width, height } = useWindowDimensions();
   const boardSize = Math.floor(Math.max(240, Math.min(width - 24, height - reservedHeight, 600)) / 8) * 8;
   const botColor: Color = playerColor === 'w' ? 'b' : 'w';
 
-  const engine = useMemo(createEngine, []);
+  const engine = useMemo(() => createEngine(), []);
   useEffect(() => () => engine.dispose(), [engine]);
 
   // The game object is the source of truth; `fen` drives rendering.
-  const game = useRef(new Chess());
+  const game = useRef(new Chess(startFen));
   const chess = game.current;
   const [fen, setFen] = useState(chess.fen());
   const [thinking, setThinking] = useState(false);
@@ -197,7 +210,14 @@ export function GameVsBot({ playerColor, botElo, rated, timeControl, reservedHei
                   ? 'Check! Your move.'
                   : 'Your move.';
 
-  const moveText = history.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m.san}` : m.san)).join(' ');
+  // Numbering has to allow for drills where Black moves first.
+  const blackFirst = history[0]?.color === 'b';
+  const moveText = history
+    .map((m, i) => {
+      const n = i + (blackFirst ? 1 : 0);
+      return n % 2 === 0 ? `${n / 2 + 1}. ${m.san}` : i === 0 ? `1… ${m.san}` : m.san;
+    })
+    .join(' ');
 
   const sideRow = (label: string, color: Color) => {
     const left = remaining(color, now);
@@ -221,7 +241,7 @@ export function GameVsBot({ playerColor, botElo, rated, timeControl, reservedHei
 
   return (
     <View style={styles.wrap}>
-      {sideRow(`Bot · about ${botElo}`, botColor)}
+      {sideRow(botLabel ?? `Bot · about ${botElo}`, botColor)}
       <Chessboard
         fen={fen}
         size={boardSize}
@@ -249,7 +269,7 @@ export function GameVsBot({ playerColor, botElo, rated, timeControl, reservedHei
                   title="Take back"
                   variant="secondary"
                   onPress={takeBack}
-                  disabled={thinking || history.length < (playerColor === 'w' ? 1 : 2)}
+                  disabled={thinking || !history.some((m) => m.color === playerColor)}
                 />
               </View>
             )}
@@ -268,10 +288,10 @@ const styles = StyleSheet.create({
   sideRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 34 },
   side: { color: theme.textDim, fontSize: 14, fontWeight: '600' },
   clock: { backgroundColor: theme.panel, borderRadius: 6, paddingVertical: 5, paddingHorizontal: 12, minWidth: 84, alignItems: 'flex-end' },
-  clockRunning: { backgroundColor: '#f1f1f0' },
+  clockRunning: { backgroundColor: theme.text },
   clockLow: { backgroundColor: '#f0b9b1' },
   clockText: { color: theme.textDim, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  clockTextRunning: { color: '#262522' },
+  clockTextRunning: { color: theme.panel },
   panel: { gap: 10, marginTop: 4 },
   status: { color: theme.text, fontSize: 18, fontWeight: '700' },
   moves: { color: theme.textDim, fontSize: 15, lineHeight: 22 },
