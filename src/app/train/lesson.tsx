@@ -387,18 +387,20 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
           </Text>
           {voice.available && (
             <>
-              <Pressable onPress={voice.replay} style={styles.control} accessibilityRole="button" accessibilityLabel="Replay the coach" testID="lesson-replay">
-                <Text style={styles.controlText}>↻</Text>
-              </Pressable>
+              {voice.enabled && (
+                <Pressable onPress={voice.replay} style={styles.control} accessibilityRole="button" accessibilityLabel="Replay the coach" testID="lesson-replay">
+                  <Text style={styles.controlText}>↻</Text>
+                </Pressable>
+              )}
               <Pressable
                 onPress={() => voice.setEnabled(!voice.enabled)}
-                style={[styles.control, voice.enabled && styles.controlOn]}
+                style={[styles.control, voice.enabled ? styles.controlOn : styles.controlWide]}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: voice.enabled }}
                 accessibilityLabel={voice.enabled ? 'Mute the coach' : 'Turn on the coach voice'}
                 testID="lesson-voice"
               >
-                <Text style={[styles.controlText, voice.enabled && { color: theme.accentText }]}>{voice.enabled ? '🔊' : '🔇'}</Text>
+                <Text style={[styles.controlText, voice.enabled && { color: theme.accentText }]}>{voice.enabled ? '🔊' : '🔊 Listen'}</Text>
               </Pressable>
             </>
           )}
@@ -603,6 +605,7 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   control: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center' },
   controlOn: { backgroundColor: theme.accent },
+  controlWide: { width: undefined, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.accent },
   controlText: { color: theme.text, fontSize: 16 },
   statRow: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1, backgroundColor: theme.panel, borderRadius: radius.lg, padding: 12, alignItems: 'center' },
