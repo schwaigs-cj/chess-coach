@@ -2,15 +2,20 @@
 
 This is a draft that matches what the app does today. Have it reviewed, and add a contact
 address and an effective date, before the app is offered to the public. The same text is
-shown in the app under Settings → Privacy (`src/app/privacy.tsx`); keep the two in step.
+shown in the app under Settings → Privacy (`src/app/privacy.tsx`) and on the website
+(`site/privacy/index.html`); keep the three in step.
 
 **What stays on your device.** Games you import, their analysis, your placement games,
 training progress and settings are stored on your device. Game analysis runs on your device
 too. In guest mode nothing else is kept anywhere.
 
-**What we store if you sign in.** Your email address or Apple sign-in identifier, a display
+**What we store if you sign in.** Your email address (or the identifier from Sign in with Apple or Google), a display
 name, your estimated rating, the usernames of the accounts you link, and your games, so they
 follow you across devices. This is held by our database provider, Supabase.
+
+**Signing in with Google.** If you choose Continue with Google, we receive your name, email
+address and profile picture from Google, and use them only to create and identify your
+account. We do not access any other Google data.
 
 **Chess.com and Lichess.** When you link an account, the app asks those sites for the public
 games and ratings of the username you typed. It never asks for or sees your password there.
