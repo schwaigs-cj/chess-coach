@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useCoachData } from '../../lib/coach/useCoachData';
 import { ENDGAMES } from '../../lib/endgames';
+import { TECHNIQUES } from '../../lib/techniques/techniques';
 import { loadDeck, type Deck } from '../../lib/train/srs';
 import { theme } from '../../lib/theme';
 
@@ -25,6 +26,26 @@ export default function Endgames() {
           Play each position out against the engine at full strength. Knowing the idea is not enough; you have to be
           able to do it on the board.
         </Text>
+        <Text style={styles.label}>Show me how</Text>
+        <Text style={styles.dim}>
+          The method behind each basic mate, played out by the coach from any position, with the king’s box shown on
+          the board.
+        </Text>
+        {TECHNIQUES.map((t) => (
+          <Pressable
+            key={t.id}
+            onPress={() => router.push(`/train/technique/${t.id}`)}
+            style={({ pressed }) => [styles.row, styles.showMe, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            testID="technique-row"
+          >
+            <Text style={styles.name}>{t.title}</Text>
+            <Text style={styles.dim} numberOfLines={2}>
+              {t.idea}
+            </Text>
+          </Pressable>
+        ))}
+        <Text style={[styles.label, { marginTop: 8 }]}>Drills</Text>
         {ENDGAMES.map((endgame) => {
           const card = deck[`e:${endgame.id}`];
           const state = !card
@@ -59,4 +80,6 @@ const styles = StyleSheet.create({
   name: { color: theme.text, fontSize: 16, fontWeight: '700' },
   dim: { color: theme.textDim, fontSize: 13 },
   state: { fontSize: 13, fontWeight: '700' },
+  label: { color: theme.accent, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+  showMe: { borderLeftWidth: 3, borderLeftColor: theme.accent },
 });
