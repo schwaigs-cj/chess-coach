@@ -30,16 +30,26 @@ jobs:
       # postinstall copies the Stockfish engine into public/stockfish/
       - run: npm ci
       - run: npm run typecheck
+      # The site lives under https://<owner>.github.io/<repo>/ until a custom
+      # domain is set. Then set the repository variable CUSTOM_DOMAIN (Settings >
+      # Secrets and variables > Actions > Variables) so paths start at the root.
+      - name: Work out the base path
+        id: base
+        run: |
+          if [ -n "${{ vars.CUSTOM_DOMAIN }}" ]; then echo "path=" >> "$GITHUB_OUTPUT"
+          else echo "path=/${{ github.event.repository.name }}" >> "$GITHUB_OUTPUT"; fi
+      # The app is served from /app/, the homepage and privacy page from the root.
       - name: Export web build
-        run: npx expo export --platform web
+        run: npx expo export --platform web --output-dir dist/app
         env:
-          # Pages serves this repo at https://<owner>.github.io/<repo>/
-          WEB_BASE_URL: /${{ github.event.repository.name }}
+          WEB_BASE_URL: ${{ steps.base.outputs.path }}/app
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      - name: Add the homepage and privacy page
+        run: cp -r site/. dist/
       # Pages has no SPA rewrites: serve the app for any unknown path so deep
-      # links like /play load, and skip Jekyll so _expo/ is published.
-      - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+      # links like /app/play load, and skip Jekyll so _expo/ is published.
+      - run: cp dist/app/index.html dist/404.html && touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

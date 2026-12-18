@@ -40,13 +40,22 @@ npm run typecheck
 
 ## Deploy (web)
 
-`.github/workflows/deploy-web.yml` builds the web app and publishes it to GitHub Pages on
-every push to `main`, at `https://<owner>.github.io/chess-coach/`. One-time setup: in the
-repo's **Settings > Pages**, set **Source** to **GitHub Actions**. Add
+`.github/workflows/deploy-web.yml` publishes to GitHub Pages on every push to `main`:
+
+- `/` – the homepage, and `/privacy/` – the privacy policy. Plain HTML in `site/`.
+- `/app/` – the app itself.
+
+Until a custom domain is set, all of that sits under `https://<owner>.github.io/chess-coach/`.
+One-time setup: in the repo's **Settings > Pages**, set **Source** to **GitHub Actions**. Add
 `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` as repository secrets to
 turn on sign-in in the deployed site.
 
-To build locally under the same subpath: `WEB_BASE_URL=/chess-coach npx expo export -p web`.
+With a custom domain: enter it under **Settings > Pages > Custom domain**, then add a
+repository variable `CUSTOM_DOMAIN` (any value) under **Settings > Secrets and variables >
+Actions > Variables**, so paths start at the domain's root. In Supabase, the **Site URL**
+and **Redirect URLs** must include the app's address, ending in `/app/`.
+
+To build locally the same way: `WEB_BASE_URL=/chess-coach/app npx expo export -p web --output-dir dist/app && cp -r site/. dist/`.
 
 ## Layout
 
