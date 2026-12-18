@@ -11,7 +11,8 @@ import {
   type Source,
 } from '../lib/import';
 import { useAuth } from '../lib/auth';
-import { putGames } from '../lib/gameStore';
+import { getAllGames, putGames } from '../lib/gameStore';
+import { levelOf } from '../lib/coach/level';
 import { fetchBackedUpGames } from '../lib/sync';
 import { theme } from '../lib/theme';
 
@@ -23,6 +24,7 @@ function AccountCard({ source, initial }: { source: Source; initial?: LinkedAcco
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [levelNote, setLevelNote] = useState<string | null>(null);
 
   async function sync(name: string) {
     setBusy(true);
@@ -31,6 +33,8 @@ function AccountCard({ source, initial }: { source: Source; initial?: LinkedAcco
       const { account: updated, added } = await syncAccount(source, name, setMessage);
       setAccount(updated);
       setMessage(added === 0 ? 'Up to date. No new games.' : `Imported ${added} new games.`);
+      const level = levelOf(Object.values(await loadAccounts()), null, await getAllGames());
+      setLevelNote(level ? `Your level is set at ${level.rating} from your ${level.source} rating. No placement games needed.` : null);
     } catch (e) {
       setMessage(null);
       setError(e instanceof Error ? e.message : 'Something went wrong.');
@@ -102,6 +106,12 @@ function AccountCard({ source, initial }: { source: Source; initial?: LinkedAcco
         </>
       )}
       {message && <Text style={styles.body}>{message}</Text>}
+      {levelNote && (
+        <>
+          <Text style={styles.level} testID="level-note">{levelNote}</Text>
+          <Button title="See your coaching plan" onPress={() => router.replace('/')} />
+        </>
+      )}
       {error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
@@ -154,6 +164,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: theme.text, fontSize: 20, fontWeight: '800' },
   body: { color: theme.textDim, fontSize: 15, lineHeight: 21 },
   note: { color: theme.textDim, fontSize: 13, lineHeight: 19, textAlign: 'center' },
+  level: { color: theme.accent, fontSize: 15, fontWeight: '700', lineHeight: 21 },
   error: { color: theme.danger, fontSize: 15 },
   input: { backgroundColor: theme.bg, color: theme.text, borderRadius: 10, padding: 14, fontSize: 16 },
   ratings: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

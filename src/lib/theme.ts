@@ -35,6 +35,15 @@ export const theme = {
     blunder: '#F0604D',
   },
 
+  // Extra review labels shown on the game review screen.
+  label: {
+    brilliant: '#2ED3B0',
+    great: '#5FA8E8',
+    excellent: '#96BC4B',
+    book: '#C9A57A',
+    miss: '#E2789A',
+  },
+
   board: {
     light: '#f0d9b5',
     dark: '#b58863',

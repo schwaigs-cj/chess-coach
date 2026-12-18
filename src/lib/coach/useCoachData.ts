@@ -42,7 +42,7 @@ export function useCoachData() {
   }, [tick, idle, reload]);
 
   const profile = useMemo(() => buildProfile(games, analyses), [games, analyses]);
-  const level = useMemo(() => levelOf(accounts, placement), [accounts, placement]);
+  const level = useMemo(() => levelOf(accounts, placement, games), [accounts, placement, games]);
 
   return { loading, games, analyses, accounts, placement, profile, level, queue, reload };
 }

@@ -6,7 +6,15 @@ import { Button } from '../../components/Button';
 import { Chessboard } from '../../components/Chessboard';
 import { CoachNote } from '../../components/CoachNote';
 import { EvalBar, EvalGraph } from '../../components/EvalGraph';
-import { CLASS_COLOR, CLASS_LABEL, explainMove, MOTIF_LABEL } from '../../lib/analysis/explain';
+import { explainMove, MOTIF_LABEL } from '../../lib/analysis/explain';
+import {
+  countLabels,
+  explainLabel,
+  LABEL_INFO,
+  LABEL_ORDER,
+  labelMoves,
+  LOUD_LABELS,
+} from '../../lib/analysis/labels';
 import { winPercent } from '../../lib/analysis/math';
 import { analyseNow, analysisAvailable, useAnalysisQueue } from '../../lib/analysis/queue';
 import type { GameAnalysis } from '../../lib/analysis/types';
@@ -15,11 +23,6 @@ import { SOURCE_NAME, type ImportedGame } from '../../lib/import';
 import { logActivity } from '../../lib/train/log';
 import { theme } from '../../lib/theme';
 
-const PLURAL = {
-  inaccuracy: ['inaccuracy', 'inaccuracies'],
-  mistake: ['mistake', 'mistakes'],
-  blunder: ['blunder', 'blunders'],
-} as const;
 const OUTCOME = { win: 'You won', loss: 'You lost', draw: 'Draw' } as const;
 
 /** Step through an imported game move by move, with the engine's verdict on each. */
@@ -64,6 +67,8 @@ export default function GameReview() {
       return [];
     }
   }, [game]);
+
+  const labels = useMemo(() => (analysis ? labelMoves(analysis) : []), [analysis]);
 
   // `ply` is how many moves have been played on the board: 0 is the start.
   const [ply, setPly] = useState(0);
@@ -119,7 +124,14 @@ export default function GameReview() {
     : undefined;
   const whiteWin = analysis ? winPercent(analysis.evals[viewingBest ? ply - 1 : ply]) : 50;
 
-  const mine = analysis?.counts[game.userColor];
+  const opponentColor = game.userColor === 'w' ? 'b' : 'w';
+  const summary = analysis
+    ? { mine: countLabels(analysis, labels, game.userColor), theirs: countLabels(analysis, labels, opponentColor) }
+    : null;
+  const label = verdict ? labels[verdict.ply] : undefined;
+  const info = label ? LABEL_INFO[label] : undefined;
+  const badge =
+    current && info && !viewingBest ? { square: current.to, text: info.symbol, color: info.color } : undefined;
   const nextSlip = analysis?.moves.find(
     (m) => m.ply >= ply && m.color === game.userColor && (m.cls === 'mistake' || m.cls === 'blunder'),
   );
@@ -140,6 +152,7 @@ export default function GameReview() {
           orientation={game.userColor}
           lastMove={viewingBest ? undefined : current}
           hints={hints}
+          badge={badge}
         />
       </View>
       <Text style={styles.side}>
@@ -151,12 +164,28 @@ export default function GameReview() {
         {analysis ? (
           <>
             <EvalGraph analysis={analysis} ply={ply} userColor={game.userColor} width={panelWidth} onSelect={go} />
-            {mine && (
-              <View style={styles.tally} testID="tally">
-                {(['inaccuracy', 'mistake', 'blunder'] as const).map((cls) => (
-                  <Text key={cls} style={[styles.tallyItem, { color: CLASS_COLOR[cls] }]}>
-                    {mine[cls]} {PLURAL[cls][mine[cls] === 1 ? 0 : 1]}
+            {summary && (
+              <View style={styles.summary} testID="tally">
+                <View style={styles.summaryRow}>
+                  <Text style={[styles.summaryName, styles.summaryHead]} />
+                  <Text style={[styles.summaryCount, styles.summaryHead]}>You</Text>
+                  <Text style={[styles.summaryCount, styles.summaryHead]} numberOfLines={1}>
+                    {game.opponent}
                   </Text>
+                </View>
+                {LABEL_ORDER.map((l) => (
+                  <View key={l} style={styles.summaryRow}>
+                    <View style={styles.summaryName}>
+                      <View style={[styles.dot, { backgroundColor: LABEL_INFO[l].color }]}>
+                        <Text style={styles.dotText}>{LABEL_INFO[l].symbol}</Text>
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: LABEL_INFO[l].color }]}>{LABEL_INFO[l].name}</Text>
+                    </View>
+                    <Text style={[styles.summaryCount, summary.mine[l] === 0 && styles.zero]}>{summary.mine[l]}</Text>
+                    <Text style={[styles.summaryCount, summary.theirs[l] === 0 && styles.zero]}>
+                      {summary.theirs[l]}
+                    </Text>
+                  </View>
                 ))}
               </View>
             )}
@@ -186,14 +215,14 @@ export default function GameReview() {
           ))}
         </View>
 
-        {verdict && (
-          <View style={[styles.verdict, { borderLeftColor: CLASS_COLOR[verdict.cls] }]} testID="verdict">
-            <Text style={[styles.verdictTitle, { color: CLASS_COLOR[verdict.cls] }]}>
+        {verdict && info && label && (
+          <View style={[styles.verdict, { borderLeftColor: info.color }]} testID="verdict">
+            <Text style={[styles.verdictTitle, { color: info.color }]}>
               {Math.floor(verdict.ply / 2) + 1}
-              {verdict.color === 'w' ? '.' : '…'} {verdict.san} · {CLASS_LABEL[verdict.cls]}
+              {verdict.color === 'w' ? '.' : '…'} {verdict.san} · {info.name}
               {verdict.motif ? ` · ${MOTIF_LABEL[verdict.motif]}` : ''}
             </Text>
-            <Text style={styles.verdictBody}>{explainMove(verdict)}</Text>
+            <Text style={styles.verdictBody}>{explainLabel(label, verdict) ?? explainMove(verdict)}</Text>
             {(verdict.cls === 'mistake' || verdict.cls === 'blunder') && verdict.color === game.userColor && (
               <CoachNote
                 key={verdict.ply}
@@ -231,20 +260,20 @@ export default function GameReview() {
         ) : (
           <View style={styles.moves}>
             {moves.map((move, i) => {
-              const cls = analysis?.moves[i]?.cls;
-              const flagged = cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder';
+              const l = labels[i];
+              const flagged = l !== undefined && LOUD_LABELS.has(l);
               return (
                 <Pressable key={i} onPress={() => go(i + 1)} testID={i + 1 === ply ? 'current-move' : undefined}>
                   <Text
                     style={[
                       styles.move,
-                      flagged && { color: CLASS_COLOR[cls] },
+                      flagged && { color: LABEL_INFO[l].color, fontWeight: '700' },
                       i + 1 === ply && styles.moveCurrent,
                     ]}
                   >
                     {i % 2 === 0 ? `${i / 2 + 1}. ` : ''}
                     {move.san}
-                    {cls === 'blunder' ? '??' : cls === 'mistake' ? '?' : cls === 'inaccuracy' ? '?!' : ''}
+                    {flagged && l !== 'miss' ? LABEL_INFO[l].symbol : ''}
                   </Text>
                 </Pressable>
               );
@@ -271,8 +300,15 @@ const styles = StyleSheet.create({
   side: { color: theme.textDim, fontSize: 14, fontWeight: '600' },
   body: { color: theme.textDim, fontSize: 14, lineHeight: 20 },
   panel: { gap: 12, marginTop: 4 },
-  tally: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
-  tallyItem: { fontSize: 14, fontWeight: '700' },
+  summary: { backgroundColor: theme.panel, borderRadius: 8, padding: 10, gap: 4 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center' },
+  summaryHead: { color: theme.textDim, fontSize: 12, fontWeight: '700' },
+  summaryName: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  summaryLabel: { fontSize: 14, fontWeight: '700' },
+  summaryCount: { width: 72, textAlign: 'center', color: theme.text, fontSize: 14, fontWeight: '700' },
+  zero: { color: theme.textMuted, fontWeight: '400' },
+  dot: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  dotText: { color: '#ffffff', fontSize: 10, fontWeight: '900' },
   nav: { flexDirection: 'row', gap: 8 },
   navButton: { flex: 1, height: 44, borderRadius: 10, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center' },
   navText: { color: theme.text, fontSize: 18 },
