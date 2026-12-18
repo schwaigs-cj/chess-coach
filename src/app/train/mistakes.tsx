@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Chess } from 'chess.js';
 import { Button } from '../../components/Button';
 import { PuzzleBoard } from '../../components/PuzzleBoard';
 import { explainMove } from '../../lib/analysis/explain';
-import { winPercentFor } from '../../lib/analysis/math';
+import { makeJudge } from '../../lib/analysis/judge';
 import type { AnalysedMove } from '../../lib/analysis/types';
 import { LEAK_INFO } from '../../lib/coach/advice';
 import type { LeakKey } from '../../lib/coach/profile';
@@ -16,8 +15,6 @@ import { loadDeck, queue, recordReview, type Deck } from '../../lib/train/srs';
 import { theme } from '../../lib/theme';
 
 const SESSION = 10;
-/** A different move still counts if it keeps this close to the engine's choice. */
-const TOLERANCE = 5;
 
 type Item = { id: string; gameId: string; move: AnalysedMove; opponent: string };
 
@@ -88,14 +85,7 @@ export default function OwnMistakes() {
   const item = session[index];
   const { move } = item;
 
-  async function judge(fenAfter: string) {
-    const after = new Chess(fenAfter);
-    if (after.isCheckmate()) return true;
-    if (after.isGameOver()) return move.winBefore <= 50 + TOLERANCE;
-    const verdict = await engine.evaluate(fenAfter, { depth: 12 });
-    const win = winPercentFor(move.color, { cp: verdict.scoreCp, mate: verdict.mateIn });
-    return move.winBefore - win < TOLERANCE;
-  }
+  const judge = makeJudge(engine, move);
 
   function onDone(clean: boolean) {
     setOutcome(clean);
