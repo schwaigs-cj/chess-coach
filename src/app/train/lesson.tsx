@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import type { Arrow } from '../../components/BoardArrows';
 import { Button } from '../../components/Button';
@@ -7,6 +7,8 @@ import { Chessboard, type BoardMove } from '../../components/Chessboard';
 import { Burst, ChancesSwing, StepBar } from '../../components/LessonBits';
 import { winPercentFor } from '../../lib/analysis/math';
 import { applyUci, materialWonBy } from '../../lib/analysis/tactics';
+import { toSpeech } from '../../lib/coach/script';
+import { useCoachVoice } from '../../lib/coach/voice';
 import { createEngine } from '../../lib/engine';
 import { judgeAttempt, type Attempt } from '../../lib/lessons/attempt';
 import { describeMove, POINTS, UNIT_INFO, type Lesson, type UciMove } from '../../lib/lessons/lesson';
@@ -168,6 +170,36 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
 
   const clean = () => misses === 0 && hintLevel === 0;
+
+  // The optional spoken coach reads whatever the card says now. The text is
+  // always on screen, so muting it loses nothing.
+  const voice = useCoachVoice();
+  const spoken =
+    phase === 'replay'
+      ? `${frame === 0 ? `${lesson.text.setup} ` : ''}${frames[frame].text}`
+      : phase === 'solve'
+        ? checking
+          ? ''
+          : attempt
+            ? attempt.message
+            : hintLevel > 0
+              ? hintLevel === 1
+                ? lesson.text.hints[0]
+                : hintLevel === 2
+                  ? lesson.text.hints[1]
+                  : 'Play the move the arrow shows.'
+              : mode === 'learn'
+                ? lesson.text.goal
+                : 'Find the better move.'
+        : phase === 'payoff'
+          ? busy
+            ? ''
+            : `${clean() ? 'Correct.' : 'Solved.'} ${mode === 'learn' ? lesson.text.why : ''}${payoff?.follow ? ' Now cash in. Your move.' : ''}`
+          : `Lesson learned. ${lesson.text.takeaway}`;
+  const { say } = voice;
+  useEffect(() => {
+    if (spoken) say(toSpeech(spoken));
+  }, [spoken, say]);
 
   function show(fenNow: string, move?: { uci: string } | { from: string; to: string }) {
     setFen(fenNow);
@@ -340,9 +372,28 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
           done={position ? position.at : stepIndex + (phase === 'recap' ? 1 : 0)}
           testID="lesson-progress"
         />
-        <Text style={styles.label}>
-          {mode === 'learn' ? 'Learn' : `Practice · ${position!.at + 1} of ${position!.of}`} · {unit.title}
-        </Text>
+        <View style={styles.headRow}>
+          <Text style={[styles.label, { flex: 1 }]}>
+            {mode === 'learn' ? 'Learn' : `Practice · ${position!.at + 1} of ${position!.of}`} · {unit.title}
+          </Text>
+          {voice.available && (
+            <>
+              <Pressable onPress={voice.replay} style={styles.control} accessibilityRole="button" accessibilityLabel="Replay the coach" testID="lesson-replay">
+                <Text style={styles.controlText}>↻</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => voice.setEnabled(!voice.enabled)}
+                style={[styles.control, voice.enabled && styles.controlOn]}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: voice.enabled }}
+                accessibilityLabel={voice.enabled ? 'Mute the coach' : 'Turn on the coach voice'}
+                testID="lesson-voice"
+              >
+                <Text style={[styles.controlText, voice.enabled && { color: theme.accentText }]}>{voice.enabled ? '🔊' : '🔇'}</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
       </View>
 
       <Chessboard
@@ -498,7 +549,7 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
 
 /** Before, your move, the punishing reply, then the summary. Engine moves may be added after the reply. */
 function baseFrames(lesson: Lesson): Frame[] {
-  const frames: Frame[] = [{ fen: lesson.fen, text: `You played ${lesson.moveNumber} ${lesson.played.san} here. Let’s see what it allowed.` }];
+  const frames: Frame[] = [{ fen: lesson.fen, text: `You played ${lesson.played.san} here. Let’s see what it allowed.` }];
   frames.push({ fen: lesson.fenAfterPlayed, move: lesson.played, text: describeMove(lesson.fen, lesson.played.uci, true) });
   let last = frames[1];
   if (lesson.punish) {
@@ -533,6 +584,10 @@ const styles = StyleSheet.create({
   big: { color: theme.text, fontSize: 44, lineHeight: 48, fontWeight: '800', textAlign: 'center' },
   row: { flexDirection: 'row', gap: 10 },
   cell: { flex: 1 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  control: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center' },
+  controlOn: { backgroundColor: theme.accent },
+  controlText: { color: theme.text, fontSize: 16 },
   statRow: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1, backgroundColor: theme.panel, borderRadius: radius.lg, padding: 12, alignItems: 'center' },
   statValue: { color: theme.text, fontSize: 26, fontWeight: '800' },
