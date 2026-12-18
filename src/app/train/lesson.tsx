@@ -162,7 +162,10 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
   const [hintLevel, setHintLevel] = useState(0);
   const [busy, setBusy] = useState(false);
   /** After the fix: the reply, and an optional follow-up that cashes in. */
-  const [payoff, setPayoff] = useState<{ reply?: UciMove; follow?: UciMove; winFix?: number; collected?: boolean } | null>(null);
+  const [payoff, setPayoff] = useState<{ reply?: UciMove; follow?: UciMove; winFix?: number; collected?: string } | null>(null);
+  /** The follow-up move has its own feedback and hints, separate from the main try. */
+  const [followMiss, setFollowMiss] = useState<string | null>(null);
+  const [followHint, setFollowHint] = useState(false);
   const [misses, setMisses] = useState(0);
   const finished = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -194,7 +197,11 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
         : phase === 'payoff'
           ? busy
             ? ''
-            : `${clean() ? 'Correct.' : 'Solved.'} ${mode === 'learn' ? lesson.text.why : ''}${payoff?.follow ? ' Now cash in. Your move.' : ''}`
+            : followMiss
+              ? followMiss
+              : payoff?.collected
+                ? payoff.collected
+                : `${clean() ? 'Correct.' : 'Solved.'} ${mode === 'learn' ? lesson.text.why : ''}${payoff?.follow ? ' Now cash in. Your move.' : ''}`
           : `Lesson learned. ${lesson.text.takeaway}`;
   const { say } = voice;
   useEffect(() => {
@@ -323,20 +330,22 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
     const ok = uci.slice(0, 4) === follow.uci.slice(0, 4) || tried.chess.isCheckmate() ||
       materialWonBy(here, uci) >= materialWonBy(here, follow.uci);
     if (!ok) {
-      setAttempt({ kind: 'worse', move: { uci, san: tried.move.san }, message: `Not that one. There’s something to take or a mate to give.` });
+      setFollowMiss(`${tried.move.san} doesn’t cash in. Look for a capture that wins material, or a mate.`);
       if (hintLevel === 0) setHintLevel(1);
       return;
     }
     show(tried.chess.fen(), { uci });
-    setAttempt(null);
-    setPayoff({ ...payoff!, follow: undefined, collected: true });
+    setFollowMiss(null);
+    setArrows(undefined);
+    setPayoff({ ...payoff!, follow: undefined, collected: describeMove(here, uci, true) });
   }
 
   function hint() {
     const level = Math.min(3, hintLevel + 1);
     setHintLevel(level);
     if (phase === 'payoff' && payoff?.follow) {
-      if (level >= 2) setArrows([toArrow(payoff.follow, 'green')]);
+      setFollowHint(true);
+      setArrows([toArrow(payoff.follow, 'green')]);
       return;
     }
     if (level === 3) setArrows([toArrow(lesson.best, 'green')]);
@@ -486,16 +495,23 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
             {mode === 'learn' && <Text style={styles.body}>{lesson.text.why}</Text>}
             {busy && <Text style={styles.dim}>Your opponent is replying…</Text>}
             {!busy && payoff?.reply && (
-              <Text style={styles.dim}>
-                Best reply: {payoff.reply.san}.
+              <Text style={styles.dim} testID="lesson-reply">
+                You played {attempt?.move.san ?? lesson.best.san}. Best reply: {payoff.reply.san}.
                 {payoff.follow ? ' Now cash in: your move.' : ''}
               </Text>
             )}
-            {followPending && attempt && <Text style={[styles.body, styles.bad]}>{attempt.message}</Text>}
-            {followPending && (
-              <Button title={hintLevel >= 2 ? 'Play the arrow' : 'Hint'} variant="secondary" onPress={hint} />
+            {followPending && followMiss && (
+              <Text style={[styles.body, styles.bad]} testID="lesson-follow-feedback">
+                {followMiss}
+              </Text>
             )}
-            {payoff?.collected && <Text style={styles.body}>Collected. That’s the point of the fix.</Text>}
+            {followPending && followHint && <Text style={styles.hint}>The arrow shows the move. Play it to carry on.</Text>}
+            {followPending && !followHint && <Button title="Hint" variant="secondary" onPress={hint} />}
+            {payoff?.collected && (
+              <Text style={styles.body} testID="lesson-collected">
+                {payoff.collected} That’s what the fix was for.
+              </Text>
+            )}
             {!busy && !followPending && (
               <Button
                 title={mode === 'learn' ? 'See the recap' : position && position.at + 1 === position.of ? 'Finish' : 'Next'}
