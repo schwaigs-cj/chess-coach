@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
 import { loadSettings, updateSettings } from '../settings';
+import { cloudVoiceReady, fetchCloudSpeech, playCloudAudio, stopCloudAudio, unlockCloudAudio } from './cloudVoice';
 
-// The coach's voice. It is the device's own text-to-speech voice (expo-speech
-// on iPhone, the browser's speech synthesis on the web): no recorded or cloned
-// voices. The words come from script.ts, and the same text is always on
+// The coach's voice. On the web, signed-in players hear a natural cloud voice
+// (Google Cloud Text-to-Speech, see cloudVoice.ts) when it is set up; everyone
+// else, and everyone whenever that fails, hears the device's own text-to-speech
+// voice (expo-speech on iPhone, the browser's speech synthesis on the web). All
+// are stock voices: nothing recorded or cloned. The words come from script.ts, and the same text is always on
 // screen, so muting the voice loses nothing.
 //
 // Two browser rules shape this file:
@@ -71,15 +74,50 @@ function checkVoices(): Promise<boolean> {
   return voiceCheck;
 }
 
+/** Bumped by every speak and stop, so a cloud line that arrives late is dropped. */
+let turn = 0;
+
 /** Stops whatever the coach is saying. */
 export function stopSpeaking() {
-  if (onWeb) webSynth()?.cancel();
-  else Speech.stop().catch(() => undefined);
+  turn++;
+  if (onWeb) {
+    webSynth()?.cancel();
+    stopCloudAudio();
+  } else Speech.stop().catch(() => undefined);
 }
 
-/** Says one line now, cutting off anything still being said. Safe to call inside a tap. */
-export function speak(text: string, callbacks: { onStart?: () => void; onDone?: () => void } = {}) {
-  if (!text || !voiceAvailable()) return;
+/**
+ * Call inside a tap: unlocks both the cloud voice's audio and the browser's
+ * speech engine, so lines spoken later from timers are allowed to play.
+ */
+export function unlockVoice() {
+  if (!onWeb) return;
+  unlockCloudAudio();
+  const synth = webSynth();
+  if (synth && !synth.speaking) synth.speak(new SpeechSynthesisUtterance(''));
+}
+
+type Callbacks = { onStart?: () => void; onDone?: () => void };
+
+/** Says one line now, cutting off anything still being said. */
+export function speak(text: string, callbacks: Callbacks = {}) {
+  if (!text) return;
+  stopSpeaking();
+  const mine = turn;
+  if (onWeb && cloudVoiceReady()) {
+    fetchCloudSpeech(text).then(async (url) => {
+      if (mine !== turn) return;
+      if (url && (await playCloudAudio(url, callbacks))) return;
+      if (mine === turn) speakWithDevice(text, callbacks);
+    });
+    return;
+  }
+  speakWithDevice(text, callbacks);
+}
+
+/** The device's own voice. Safe to call inside a tap. */
+function speakWithDevice(text: string, callbacks: Callbacks) {
+  if (!voiceAvailable()) return;
   if (onWeb) {
     const synth = webSynth()!;
     synth.cancel();
@@ -184,7 +222,8 @@ export function useCoachVoice() {
       setEnabledState(on);
       updateSettings({ coachVoice: on });
       if (on) {
-        // Inside the tap, which is what lets Safari speak at all.
+        // Inside the tap, which is what lets Safari play sound at all.
+        unlockVoice();
         sayNow(last.current || 'Coach voice on.');
       } else {
         if (timer.current) clearTimeout(timer.current);
@@ -197,6 +236,7 @@ export function useCoachVoice() {
   );
 
   const replay = useCallback(() => {
+    unlockVoice();
     if (last.current) sayNow(last.current);
   }, [sayNow]);
 
