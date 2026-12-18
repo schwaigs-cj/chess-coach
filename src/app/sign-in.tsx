@@ -58,9 +58,29 @@ export default function SignIn() {
       return client.auth.signInWithIdToken({ provider: 'apple', token: credential.identityToken });
     }, done);
 
+  // Web only for now: the browser leaves for Google and comes back to the app's
+  // home page, where the Supabase client finishes the sign-in. The iPhone needs
+  // native Google Sign-In, which comes with the iOS build.
+  const googleAvailable = Platform.OS === 'web';
+  const signInWithGoogle = () =>
+    run(
+      () =>
+        client.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: `${window.location.origin}${process.env.EXPO_BASE_URL ?? ''}/` },
+        }),
+      () => {},
+    );
+
   return (
     <View style={styles.screen}>
       <View style={styles.column}>
+        {googleAvailable && (
+          <>
+            <Button title="Continue with Google" onPress={signInWithGoogle} disabled={busy} />
+            <Text style={styles.divider}>or</Text>
+          </>
+        )}
         {appleAvailable && (
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
@@ -119,4 +139,5 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   error: { color: theme.danger, fontSize: 15 },
+  divider: { color: theme.textDim, fontSize: 14, textAlign: 'center' },
 });

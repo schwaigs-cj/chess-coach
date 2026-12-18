@@ -107,7 +107,9 @@ Deno.serve(async (request) => {
   try {
     const response = await client.beta.messages.create({
       model: task.model,
-      max_tokens: 4000,
+      // Thinking is always on and counts against this; 4000 could cut a
+      // high-effort profile note off before any text was written.
+      max_tokens: 16000,
       output_config: { effort: task.effort },
       // If the model declines, the API retries on its default fallback model.
       ...(task.fallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
@@ -115,6 +117,7 @@ Deno.serve(async (request) => {
       messages: [{ role: 'user', content: `${task.instructions}\n\n${JSON.stringify(body.payload)}` }],
     });
     if (response.stop_reason === 'refusal') return json({ error: 'The coach could not answer that one.' }, 502);
+    if (response.stop_reason === 'max_tokens') return json({ error: 'The coach ran out of room. Try again.' }, 502);
     const text = response.content
       .flatMap((block) => (block.type === 'text' ? [block.text] : []))
       .join('')
