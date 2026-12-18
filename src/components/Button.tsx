@@ -29,6 +29,6 @@ const styles = StyleSheet.create({
   base: { paddingVertical: 14, paddingHorizontal: 20, borderRadius: radius.md, alignItems: 'center' },
   primary: { backgroundColor: theme.accent },
   secondary: { backgroundColor: theme.surface },
-  text: { color: theme.text, fontSize: 17, fontWeight: '700' },
+  text: { color: theme.text, fontSize: 17, fontWeight: '700', textAlign: 'center' },
   primaryText: { color: theme.accentText },
 });
