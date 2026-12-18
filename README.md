@@ -4,9 +4,8 @@ An AI-guided chess coach for iPhone and web: play a bot to find your level, link
 Chess.com or Lichess account, get every game reviewed, and train the openings and
 mistakes that are costing you rating points.
 
-One Expo (React Native) codebase ships to both iPhone and web. The web app is the
-finished target today; the iPhone build runs the same screens but has not been tested yet
-(see below).
+One Expo (React Native) codebase ships to both iPhone and web, with the same features on
+both, Stockfish included (see [docs/ios.md](docs/ios.md)).
 
 ## Run it
 
@@ -94,17 +93,9 @@ The models, the cap and the refresh rules are constants at the top of
 
 ## iPhone
 
-On a Mac with Xcode and an iOS simulator installed:
-
-```bash
-npm install
-npx expo run:ios
-```
-
-Known gaps on iPhone: deep analysis needs Stockfish, which so far only the web build
-loads, so review, insights and own-mistake puzzles wait on a native engine; the bot falls
-back to a simple built-in engine; games are kept in simple storage rather than a database.
-Set `ios.bundleIdentifier` in `app.json` before a TestFlight build.
+On a Mac with Xcode: `npx expo run:ios`. For TestFlight without a Mac, use EAS
+(`eas.json` is set up). Steps, how Stockfish runs on iPhone, and how to switch on Sign in
+with Apple are in [docs/ios.md](docs/ios.md).
 
 ## License
 

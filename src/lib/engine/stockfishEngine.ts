@@ -1,16 +1,15 @@
 import { Chess } from 'chess.js';
-import Constants from 'expo-constants';
+import { openStockfishChannel, type UciChannel } from './channel';
 import type { Engine, EngineMove, EngineOptions, Evaluation } from './types';
 
-// Stockfish running in a Web Worker (web only). The worker script and its
-// .wasm file are served from public/stockfish/ (see scripts/copy-engine.mjs).
+// Stockfish over UCI. On the web it runs in a Web Worker; on iPhone it runs in
+// a worker inside a hidden WebView. Either way it arrives as a UciChannel.
 
-// Prefixed with the web build's base path so it also works under a subpath.
-const BASE_URL = Constants.expoConfig?.experiments?.baseUrl ?? '';
-const WORKER_URL = `${BASE_URL}/stockfish/stockfish.js`;
 /** Lowest strength Stockfish's own limiter supports. */
 const MIN_UCI_ELO = 1320;
 const MAX_UCI_ELO = 3190;
+/** Retries for a search interrupted by the engine being restarted. */
+const MAX_RESTARTS = 2;
 
 type SearchResult = { best: string | null; scoreCp: number; mateIn?: number };
 
@@ -18,44 +17,79 @@ function parseUciMove(uci: string): EngineMove {
   return { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] };
 }
 
+/** Thrown into in-flight searches when the engine process was restarted. */
+class EngineRestarted extends Error {}
+
 export class StockfishEngine implements Engine {
   readonly name = 'Stockfish';
-  private worker: Worker;
+  private channel: UciChannel;
   private listeners = new Set<(line: string) => void>();
+  private rejecters = new Set<(error: Error) => void>();
+  /** Resolves once the engine has answered the UCI handshake. */
+  private ready: Promise<void>;
   /** Commands run one at a time; each waits for the previous to finish. */
   private queue: Promise<unknown>;
 
-  constructor() {
-    this.worker = new Worker(WORKER_URL);
-    this.worker.onmessage = (event) => {
-      const line = String(event.data);
+  constructor(channel: UciChannel = openStockfishChannel()) {
+    this.channel = channel;
+    channel.onLine((line) => {
       for (const listener of [...this.listeners]) listener(line);
-    };
-    this.queue = this.sendAndWait('uci', (l) => l === 'uciok').then(() =>
+    });
+    channel.onRestart(() => {
+      const error = new EngineRestarted('Engine restarted');
+      for (const reject of [...this.rejecters]) reject(error);
+      this.listeners.clear();
+      this.rejecters.clear();
+      this.ready = this.handshake();
+    });
+    this.ready = this.handshake();
+    this.queue = this.ready;
+  }
+
+  private handshake() {
+    const ready = this.sendAndWait('uci', (l) => l === 'uciok').then(() =>
       this.sendAndWait('isready', (l) => l === 'readyok'),
     );
+    // A restart during the handshake is handled by the next handshake.
+    ready.catch(() => {});
+    return ready;
   }
 
   private send(command: string) {
-    this.worker.postMessage(command);
+    this.channel.send(command);
   }
 
   private sendAndWait(command: string, done: (line: string) => boolean, onLine?: (line: string) => void) {
-    return new Promise<void>((resolve) => {
+    return new Promise<void>((resolve, reject) => {
+      const finish = () => {
+        this.listeners.delete(listener);
+        this.rejecters.delete(reject);
+      };
       const listener = (line: string) => {
         onLine?.(line);
         if (done(line)) {
-          this.listeners.delete(listener);
+          finish();
           resolve();
         }
       };
       this.listeners.add(listener);
+      this.rejecters.add(reject);
       this.send(command);
     });
   }
 
   private enqueue<T>(job: () => Promise<T>): Promise<T> {
-    const run = this.queue.then(job, job);
+    const attempt = async (): Promise<T> => {
+      for (let restarts = 0; ; restarts++) {
+        try {
+          await this.ready;
+          return await job();
+        } catch (error) {
+          if (!(error instanceof EngineRestarted) || restarts >= MAX_RESTARTS) throw error;
+        }
+      }
+    };
+    const run = this.queue.then(attempt, attempt);
     this.queue = run.catch(() => {});
     return run;
   }
@@ -137,6 +171,7 @@ export class StockfishEngine implements Engine {
 
   dispose() {
     this.listeners.clear();
-    this.worker.terminate();
+    this.rejecters.clear();
+    this.channel.close();
   }
 }

@@ -191,7 +191,7 @@ export default function GameReview() {
             )}
           </>
         ) : !analysisAvailable ? (
-          <Text style={styles.body}>Engine analysis is available in the web app for now.</Text>
+          <Text style={styles.body}>Engine analysis isn’t available on this device.</Text>
         ) : failed ? (
           <Text style={styles.body}>This game couldn’t be analysed.</Text>
         ) : (
