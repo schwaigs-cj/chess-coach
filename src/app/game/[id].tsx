@@ -24,6 +24,7 @@ import type { GameAnalysis } from '../../lib/analysis/types';
 import {
   canRetry,
   coachLine,
+  gameMoveAgain,
   introLine,
   keyMoments,
   stepKeyMoment,
@@ -101,14 +102,21 @@ export default function GameReview() {
   const [line, setLine] = useState<{ ply: number; steps: LineStep[]; loading: boolean } | null>(null);
   const [lineStep, setLineStep] = useState(0);
 
-  // Jumping to a key moment walks through the moves in between, so the board
-  // tells the story instead of cutting to the position.
-  const walk = useRef<ReturnType<typeof setInterval> | null>(null);
-  const stopWalk = () => {
-    if (walk.current) clearInterval(walk.current);
-    walk.current = null;
+  // Jumping to a key moment goes straight there: the board cuts to the
+  // position just before the key move, holds it for a beat, then plays that
+  // one move. The coach card shows the key moment's note from the start.
+  const [arriving, setArriving] = useState(false);
+  /** Bumped on each jump so the board redraws instead of sliding every piece across. */
+  const [boardKey, setBoardKey] = useState(0);
+  const arrival = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopArrival = () => {
+    if (arrival.current) clearTimeout(arrival.current);
+    arrival.current = null;
+    setArriving(false);
   };
-  useEffect(() => stopWalk, []);
+  useEffect(() => () => {
+    if (arrival.current) clearTimeout(arrival.current);
+  }, []);
 
   const reset = () => {
     setMode('game');
@@ -116,25 +124,21 @@ export default function GameReview() {
     setLine(null);
   };
   const go = (to: number) => {
-    stopWalk();
+    stopArrival();
     reset();
     setPly(Math.max(0, Math.min(moves.length, to)));
   };
-  const walkTo = (to: number) => {
-    stopWalk();
+  const jumpTo = (to: number) => {
+    stopArrival();
     reset();
-    const target = Math.max(0, Math.min(moves.length, to));
-    walk.current = setInterval(() => {
-      setPly((p) => {
-        if (p === target) {
-          stopWalk();
-          return p;
-        }
-        const next = p + Math.sign(target - p);
-        if (next === target) stopWalk();
-        return next;
-      });
-    }, 180);
+    const target = Math.max(1, Math.min(moves.length, to));
+    setBoardKey((k) => k + 1);
+    setPly(target);
+    setArriving(true);
+    arrival.current = setTimeout(() => {
+      arrival.current = null;
+      setArriving(false);
+    }, 450);
   };
   const switchMode = (next: Mode) => {
     setRetried(null);
@@ -151,8 +155,9 @@ export default function GameReview() {
     if (Platform.OS !== 'web') return;
     const onKey = (e: KeyboardEvent) => {
       const step = (change: (p: number) => number) => {
-        if (walk.current) clearInterval(walk.current);
-        walk.current = null;
+        if (arrival.current) clearTimeout(arrival.current);
+        arrival.current = null;
+        setArriving(false);
         setMode('game');
         setRetried(null);
         setLine(null);
@@ -263,7 +268,9 @@ export default function GameReview() {
     ? verdict.fenBefore
     : viewingConsequence
       ? (shownStep?.fenAfter ?? current!.after)
-      : (current?.after ?? moves[0]?.before ?? DEFAULT_POSITION);
+      : arriving && current
+        ? current.before
+        : (current?.after ?? moves[0]?.before ?? DEFAULT_POSITION);
   const hints = viewingBest
     ? [{ from: verdict.bestUci!.slice(0, 2), to: verdict.bestUci!.slice(2, 4), tone: 'green' as const }]
     : viewingConsequence && shownStep
@@ -278,7 +285,7 @@ export default function GameReview() {
   const label = verdict ? labels[verdict.ply] : undefined;
   const info = label ? LABEL_INFO[label] : undefined;
   const badge =
-    current && info && mode === 'game' ? { square: current.to, text: info.symbol, color: info.color } : undefined;
+    current && info && mode === 'game' && !arriving ? { square: current.to, text: info.symbol, color: info.color } : undefined;
   const nextKey = stepKeyMoment(keys, ply, 1);
   const previousKey = stepKeyMoment(keys, ply, -1);
 
@@ -295,6 +302,7 @@ export default function GameReview() {
           key={`retry-${verdict.ply}`}
           fen={verdict.fenBefore}
           solution={[verdict.bestUci!]}
+          explainTry={(uci) => (uci.slice(0, 4) === verdict.uci.slice(0, 4) ? gameMoveAgain(verdict) : undefined)}
           lastMove={ply > 1 ? moves[ply - 2] : undefined}
           prompt="Find a better move."
           judge={(fenAfter) => makeJudge((engine.current ??= createEngine()), verdict)(fenAfter)}
@@ -308,10 +316,19 @@ export default function GameReview() {
         <View style={styles.boardRow}>
           <EvalBar win={whiteWin} height={boardSize} flipped={game.userColor === 'b'} />
           <Chessboard
+            key={boardKey}
             fen={fen}
             size={boardSize}
             orientation={game.userColor}
-            lastMove={viewingBest ? undefined : viewingConsequence ? (shownStep ?? current) : current}
+            lastMove={
+              viewingBest || arriving
+                ? arriving && ply > 1
+                  ? moves[ply - 2]
+                  : undefined
+                : viewingConsequence
+                  ? (shownStep ?? current)
+                  : current
+            }
             hints={hints}
             badge={badge}
           />
@@ -415,7 +432,7 @@ export default function GameReview() {
         {keys.length > 0 && (
           <View style={styles.nav}>
             <Pressable
-              onPress={() => previousKey !== undefined && walkTo(previousKey)}
+              onPress={() => previousKey !== undefined && jumpTo(previousKey)}
               disabled={previousKey === undefined}
               style={[styles.keyButton, previousKey === undefined && styles.off]}
               accessibilityRole="button"
@@ -424,7 +441,7 @@ export default function GameReview() {
               <Text style={styles.keyText}>◀ Previous key moment</Text>
             </Pressable>
             <Pressable
-              onPress={() => nextKey !== undefined && walkTo(nextKey)}
+              onPress={() => nextKey !== undefined && jumpTo(nextKey)}
               disabled={nextKey === undefined}
               style={[styles.keyButton, nextKey === undefined ? styles.off : styles.keyNext]}
               accessibilityRole="button"

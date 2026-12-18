@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { PuzzleBoard } from '../../components/PuzzleBoard';
 import { explainMove } from '../../lib/analysis/explain';
 import { makeJudge } from '../../lib/analysis/judge';
+import { gameMoveAgain } from '../../lib/coach/script';
 import type { AnalysedMove } from '../../lib/analysis/types';
 import { LEAK_INFO } from '../../lib/coach/advice';
 import type { LeakKey } from '../../lib/coach/profile';
@@ -104,6 +105,7 @@ export default function OwnMistakes() {
         key={item.id}
         fen={move.fenBefore}
         solution={[move.bestUci!]}
+        explainTry={(uci) => (uci.slice(0, 4) === move.uci.slice(0, 4) ? gameMoveAgain(move) : undefined)}
         prompt={`You played ${move.san} here. Find something better.`}
         judge={judge}
         onDone={onDone}
