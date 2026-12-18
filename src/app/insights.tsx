@@ -33,9 +33,9 @@ function LeakCard({ leak, rank }: { leak: Leak; rank: number }) {
       <View style={styles.row}>
         <View style={styles.cell}>
           <Button
-            title="Replay your own"
+            title="Learn from your own"
             variant="secondary"
-            onPress={() => router.push({ pathname: '/train/mistakes', params: { leak: leak.key } })}
+            onPress={() => router.push({ pathname: '/train/lessons', params: { leak: leak.key } })}
           />
         </View>
         {info.theme && (

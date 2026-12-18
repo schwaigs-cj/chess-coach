@@ -69,8 +69,8 @@ export function buildPlan({ level, profile, games, analyses, deck, done, weeklyM
     tactics: topTactic
       ? {
           title: `Fix: ${LEAK_INFO[topTactic.key].title.toLowerCase()}`,
-          detail: `It happened ${topTactic.count} times in your games. Replay the costliest ones, then drill fresh puzzles on the same pattern.`,
-          href: `/train/mistakes?leak=${topTactic.key}`,
+          detail: `It happened ${topTactic.count} times in your games. Turn the costliest ones into short lessons, then drill fresh puzzles on the same pattern.`,
+          href: `/train/lessons?leak=${topTactic.key}`,
         }
       : {
           title: 'Solve puzzles',

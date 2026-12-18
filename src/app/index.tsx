@@ -99,7 +99,7 @@ export default function Home() {
 
         <Text style={styles.heading}>Train</Text>
         <View style={styles.grid}>
-          <Tile title="Your mistakes" detail="Replay them as puzzles" href="/train/mistakes" />
+          <Tile title="Blunder lessons" detail="Learn from your own mistakes" href="/train/lessons" />
           <Tile title="Puzzles" detail="Fresh, by theme" href="/train/puzzles" />
           <Tile title="Openings" detail="Learn and review lines" href="/train/openings" />
           <Tile title="Endgames" detail="Play them out" href="/train/endgames" />

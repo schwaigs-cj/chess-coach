@@ -34,6 +34,10 @@ second and a half. With Reduce Motion on, the curtain fades instead.
 
 Elsewhere motion is functional: pieces glide between squares, nothing bounces or loops.
 
+The one exception is finishing a lesson or a practice set: a single burst of teal, coral and amber
+sparks (the rocket's exhaust) behind the finish card, under a second, once (`Burst` in
+`src/components/LessonBits.tsx`). It is skipped when Reduce Motion is on.
+
 ## Colour
 
 | Token | Value | Use |

@@ -25,6 +25,8 @@ type Props = {
   hints?: Arrow[];
   /** A small marker in the corner of one square, e.g. a move's review label. */
   badge?: { square: string; text: string; color: string };
+  /** Squares the app wants to point at without giving a move away, e.g. a lesson hint. */
+  highlights?: string[];
 };
 
 /**
@@ -188,6 +190,7 @@ export function Chessboard({
   onPremove,
   hints,
   badge,
+  highlights,
 }: Props) {
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [selected, setSelected] = useState<Square | null>(null);
@@ -380,6 +383,9 @@ export function Chessboard({
                 }}
               >
                 {overlay && <View style={[StyleSheet.absoluteFill, { backgroundColor: overlay }]} />}
+                {highlights?.includes(square) && (
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: MARK_COLOR.green }]} testID={`highlight-${square}`} />
+                )}
                 {marks[square] && (
                   <View style={[StyleSheet.absoluteFill, { backgroundColor: MARK_COLOR[marks[square]] }]} />
                 )}
