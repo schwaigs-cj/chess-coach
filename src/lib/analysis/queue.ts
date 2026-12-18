@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { createEngine, strongEngineAvailable, type Engine } from '../engine';
 import { getAllAnalyses, getAnalysis, getGame, putAnalysis } from '../gameStore';
 import { analyseGame } from './analyseGame';
+import { pickRecent } from './recent';
 import type { Evaluate, GameAnalysis } from './types';
 
 // Runs game analyses in the background while the app is open. Several engines
@@ -138,10 +139,13 @@ export async function analyseNow(gameId: string): Promise<GameAnalysis | null> {
   });
 }
 
-/** Queues every stored game that hasn't been analysed yet. Returns how many were queued. */
-export async function enqueueUnanalysed(gameIds: string[]) {
+/**
+ * Queues stored games that haven't been analysed yet, newest first. With a
+ * `limit`, only that many of the most recent ones. Returns how many were queued.
+ */
+export async function enqueueUnanalysed(games: readonly { id: string; playedAt: number }[], limit?: number) {
   const done = new Set((await getAllAnalyses()).filter((a) => a.depth >= ANALYSIS_DEPTH).map((a) => a.gameId));
-  const todo = gameIds.filter((id) => !done.has(id));
+  const todo = pickRecent(games, done, limit);
   enqueueAnalysis(todo);
   return todo.length;
 }
