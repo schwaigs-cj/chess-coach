@@ -124,6 +124,32 @@ describe('consequence lines', async () => {
   });
 });
 
+describe('why the better move works', async () => {
+  const { engineLine, betterStepLine } = await import('./line');
+  const replies = (ucis: string[]) => {
+    let i = 0;
+    return {
+      name: 'fake',
+      bestMove: async () => {
+        const u = ucis[i++];
+        return u ? { from: u.slice(0, 2), to: u.slice(2, 4) } : null;
+      },
+      evaluate: async () => ({ scoreCp: 0 }),
+      dispose: () => undefined,
+    };
+  };
+
+  it('plays the better move, the reply and the follow-up, each with a reason', async () => {
+    // White played Qh5 on move 2; the better line is 2. Nf3 Nc6 3. Bb5.
+    const steps = await engineLine(replies(['b8c6', 'f1b5']), moves[2].fenBefore, 'g1f3', 3);
+    const text = steps.map((_, i) => betterStepLine(steps, i, true, moves[2], 'w').text);
+    expect(text[0]).toContain('Nf3 was better than Qh5. It develops your knight toward the center');
+    expect(text[1]).toContain("best reply is Nc6. It");
+    expect(text[2]).toContain('Then you play Bb5. It develops your bishop');
+    expect(text[2]).toContain('winning chances near 54%, instead of 48% after Qh5.');
+  });
+});
+
 describe('retrying the game move', async () => {
   const { gameMoveAgain } = await import('./script');
   it('says what it cost without naming the better move', () => {

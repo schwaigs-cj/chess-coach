@@ -7,6 +7,15 @@ import type { Phase } from './types';
 
 export const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
+export const PIECE_NAME: Record<PieceSymbol, string> = {
+  p: 'pawn',
+  n: 'knight',
+  b: 'bishop',
+  r: 'rook',
+  q: 'queen',
+  k: 'king',
+};
+
 const other = (color: Color): Color => (color === 'w' ? 'b' : 'w');
 
 export function parseUci(uci: string) {
@@ -26,6 +35,16 @@ export function applyUci(fen: string, uci: string) {
 
 export function sanOf(fen: string, uci: string | undefined) {
   return uci ? applyUci(fen, uci)?.move.san : undefined;
+}
+
+/** The UCI form of a move written in normal notation; undefined if it isn't legal. */
+export function uciOf(fen: string, san: string) {
+  try {
+    const move = new Chess(fen).move(san);
+    return move.from + move.to + (move.promotion ?? '');
+  } catch {
+    return undefined;
+  }
 }
 
 /**

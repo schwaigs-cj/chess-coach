@@ -253,3 +253,33 @@ export function linesFor(family: string, side: 'w' | 'b') {
   const wanted = plain(family);
   return OPENINGS.filter((line) => line.side === side && (plain(line.family) === wanted || wanted.startsWith(plain(line.family))));
 }
+
+/**
+ * The library in the order the openings screen shows it: lines from the
+ * player's own openings first (weakest results first), then lines for their
+ * level, then lines for later. Shared so the drill's Next button follows the list.
+ */
+export function openingOrder(
+  played: { name: string; color: 'w' | 'b'; games: number; score: number }[],
+  rating: number,
+) {
+  const personal: { line: OpeningLine; note: string }[] = [];
+  for (const opening of played) {
+    for (const line of linesFor(opening.name, opening.color)) {
+      if (personal.some((p) => p.line.id === line.id)) continue;
+      personal.push({ line, note: `${opening.games} of your games, scoring ${opening.score.toFixed(0)}%` });
+    }
+  }
+  const mine = personal.slice(0, 5);
+  const shown = new Set(mine.map((p) => p.line.id));
+  const rest = OPENINGS.filter((line) => !shown.has(line.id));
+  const now = rest.filter((line) => line.from <= rating);
+  const later = rest.filter((line) => line.from > rating);
+  return { personal: mine, now, later, all: [...mine.map((p) => p.line), ...now, ...later] };
+}
+
+/** The line after `id` in that order, or undefined at the end. */
+export function nextOpening(order: OpeningLine[], id: string) {
+  const at = order.findIndex((line) => line.id === id);
+  return at >= 0 ? order[at + 1] : undefined;
+}

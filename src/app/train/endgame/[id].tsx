@@ -4,16 +4,23 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import type { Color } from 'chess.js';
 import { Button } from '../../../components/Button';
 import { GameVsBot } from '../../../components/GameVsBot';
-import { ENDGAMES } from '../../../lib/endgames';
+import { ENDGAMES, type Endgame } from '../../../lib/endgames';
 import type { GameResult } from '../../../lib/placement';
 import { logActivity } from '../../../lib/train/log';
 import { recordReview } from '../../../lib/train/srs';
 import { theme } from '../../../lib/theme';
 
 /** One endgame position, played out against the engine at full strength. */
-export default function EndgameDrill() {
+export default function EndgameDrillScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const endgame = ENDGAMES.find((e) => e.id === id);
+  // Keyed by id so moving to the next position starts fresh.
+  return <EndgameDrill key={id} id={id} />;
+}
+
+function EndgameDrill({ id }: { id: string }) {
+  const at = ENDGAMES.findIndex((e) => e.id === id);
+  const endgame = ENDGAMES[at];
+  const next = ENDGAMES[at + 1] as Endgame | undefined;
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
 
@@ -58,10 +65,27 @@ export default function EndgameDrill() {
                 : 'The draw got away. Read the idea again and have another go.'}
           </Text>
           <Button title="Try again" variant={passed ? 'secondary' : 'primary'} onPress={() => { setResult(null); setAttempt(attempt + 1); }} />
+          {next && <NextButton next={next} primary={passed} />}
           <Button title="Back to endgames" variant="secondary" onPress={() => router.back()} />
         </View>
       )}
+      {result === null && next && (
+        <View style={styles.text}>
+          <NextButton next={next} />
+        </View>
+      )}
     </ScrollView>
+  );
+}
+
+/** Swap this drill for the next position in the list, so Back still returns to the list. */
+function NextButton({ next, primary }: { next: Endgame; primary?: boolean }) {
+  return (
+    <Button
+      title={`Next: ${next.title}`}
+      variant={primary ? 'primary' : 'secondary'}
+      onPress={() => router.replace(`/train/endgame/${next.id}`)}
+    />
   );
 }
 
