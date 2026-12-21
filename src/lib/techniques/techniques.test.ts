@@ -56,6 +56,9 @@ describe('the box', () => {
   });
 });
 
+// Playing out 25 whole games takes a few seconds, and longer on CI machines.
+const MANY_GAMES_MS = 30_000;
+
 describe.each(TECHNIQUES)('$title', (technique) => {
   it('has a drill to practise it', () => {
     const drill = ENDGAMES.find((e) => e.id === technique.endgameId);
@@ -81,7 +84,7 @@ describe.each(TECHNIQUES)('$title', (technique) => {
       expect(frames[frames.length - 1].end, toFen(start)).toBe('mate');
       expect(frames.length, toFen(start)).toBeLessThanOrEqual(2 * 50);
     }
-  });
+  }, MANY_GAMES_MS);
 
   it('mates from any position against a king that moves at random, without stalemate', () => {
     const rand = seeded(5);
@@ -89,5 +92,5 @@ describe.each(TECHNIQUES)('$title', (technique) => {
       const start = randomStart(technique.pieces, 'w', rand);
       expect(againstRandom(start, rand), toFen(start)).toBeGreaterThan(0);
     }
-  });
+  }, MANY_GAMES_MS);
 });
