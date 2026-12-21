@@ -65,3 +65,8 @@ $$;
 
 revoke all on function public.claim_voice_line(integer, integer, bigint) from public, anon;
 grant execute on function public.claim_voice_line(integer, integer, bigint) to authenticated;
+
+-- Explicit Data API access, as in 0004: players read their own daily count;
+-- the monthly total is only touched by the function above.
+grant select on public.voice_usage_daily to authenticated;
+grant all on public.voice_usage_daily, public.voice_usage_monthly to service_role;
