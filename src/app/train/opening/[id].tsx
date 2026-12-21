@@ -5,7 +5,8 @@ import { Chess } from 'chess.js';
 import type { Arrow } from '../../../components/BoardArrows';
 import { Button } from '../../../components/Button';
 import { Chessboard, type BoardMove } from '../../../components/Chessboard';
-import { OPENINGS } from '../../../lib/openings/library';
+import { useCoachData } from '../../../lib/coach/useCoachData';
+import { nextOpening, OPENINGS, openingOrder, type OpeningLine } from '../../../lib/openings/library';
 import { logActivity } from '../../../lib/train/log';
 import { recordReview } from '../../../lib/train/srs';
 import { theme } from '../../../lib/theme';
@@ -13,8 +14,15 @@ import { theme } from '../../../lib/theme';
 const REPLY_MS = 500;
 
 /** Drill one opening line: you play your side from memory, the app answers. */
-export default function OpeningDrill() {
+export default function OpeningDrillScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { profile, level } = useCoachData();
+  const order = useMemo(() => openingOrder(profile?.openings ?? [], level?.rating ?? 1000).all, [profile, level]);
+  // Keyed by id so moving to the next line starts fresh.
+  return <OpeningDrill key={id} id={id} next={nextOpening(order, id)} />;
+}
+
+function OpeningDrill({ id, next }: { id: string; next?: OpeningLine }) {
   const line = OPENINGS.find((o) => o.id === id);
   const { width, height } = useWindowDimensions();
   const size = Math.floor(Math.max(240, Math.min(width - 24, height - 360, 560)) / 8) * 8;
@@ -132,17 +140,32 @@ export default function OpeningDrill() {
         {finished ? (
           <>
             <Button title={mode === 'learn' ? 'Test me' : 'Again from memory'} onPress={() => restart('test')} />
+            {next && <NextButton next={next} primary={mode === 'test'} />}
             <Button title="Back to openings" variant="secondary" onPress={() => router.back()} />
           </>
         ) : (
-          <Button
-            title={mode === 'learn' ? 'Skip to the test' : 'Show me the line first'}
-            variant="secondary"
-            onPress={() => restart(mode === 'learn' ? 'test' : 'learn')}
-          />
+          <>
+            <Button
+              title={mode === 'learn' ? 'Skip to the test' : 'Show me the line first'}
+              variant="secondary"
+              onPress={() => restart(mode === 'learn' ? 'test' : 'learn')}
+            />
+            {next && <NextButton next={next} />}
+          </>
         )}
       </View>
     </ScrollView>
+  );
+}
+
+/** Swap this drill for the next line in the list, so Back still returns to the list. */
+function NextButton({ next, primary }: { next: OpeningLine; primary?: boolean }) {
+  return (
+    <Button
+      title={`Next: ${next.name}`}
+      variant={primary ? 'primary' : 'secondary'}
+      onPress={() => router.replace(`/train/opening/${next.id}`)}
+    />
   );
 }
 

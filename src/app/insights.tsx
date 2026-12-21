@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from '../components/Button';
 import { DeepAnalysis } from '../components/DeepAnalysis';
-import { analysisAvailable, enqueueUnanalysed } from '../lib/analysis/queue';
+import { AnalyseButtons } from '../components/AnalyseButtons';
 import { LEAK_INFO, summarise } from '../lib/coach/advice';
 import { BAND_GOAL, BAND_LABEL } from '../lib/coach/level';
 import type { Leak } from '../lib/coach/profile';
@@ -70,8 +70,8 @@ export default function Insights() {
         </Text>
         {games.length === 0 ? (
           <Button title="Link an account" onPress={() => router.push('/accounts')} />
-        ) : queue.remaining === 0 && analysisAvailable ? (
-          <Button title={`Analyse ${unanalysed} games`} onPress={() => enqueueUnanalysed(games.map((g) => g.id))} />
+        ) : queue.remaining === 0 ? (
+          <AnalyseButtons games={games} unanalysed={unanalysed} started={analyses.size > 0} />
         ) : null}
       </View>
     );
@@ -116,13 +116,9 @@ export default function Insights() {
           <Text style={styles.dim}>
             Still analysing: {queue.finished} of {queue.finished + queue.remaining} done. These numbers update as it goes.
           </Text>
-        ) : unanalysed > 0 && analysisAvailable ? (
-          <Button
-            title={`Analyse ${unanalysed} more games for a sharper picture`}
-            variant="secondary"
-            onPress={() => enqueueUnanalysed(games.map((g) => g.id))}
-          />
-        ) : null}
+        ) : (
+          <AnalyseButtons games={games} unanalysed={unanalysed} started variant="secondary" />
+        )}
 
         <Text style={styles.heading}>Your biggest leaks</Text>
         {profile.leaks.length === 0 ? (
