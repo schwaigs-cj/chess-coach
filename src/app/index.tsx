@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { Button } from '../components/Button';
 import { useAuth } from '../lib/auth';
-import { analysisAvailable, enqueueUnanalysed } from '../lib/analysis/queue';
+import { AnalyseButtons } from '../components/AnalyseButtons';
 import { CATEGORY_LABEL, LEAK_INFO } from '../lib/coach/advice';
 import { BAND_GOAL, fromAccount } from '../lib/coach/level';
 import { usePlan } from '../lib/coach/usePlan';
@@ -86,11 +86,12 @@ export default function Home() {
             ) : (
               <Text style={styles.body}>Your games are imported. Analyse them to see what to work on.</Text>
             )}
-            {queue.remaining === 0 && unanalysed > 0 && analysisAvailable && (
-              <Button
-                title={`Analyse ${unanalysed} game${unanalysed === 1 ? '' : 's'}`}
+            {queue.remaining === 0 && (
+              <AnalyseButtons
+                games={games}
+                unanalysed={unanalysed}
+                started={analyses.size > 0}
                 variant={profile ? 'secondary' : 'primary'}
-                onPress={() => enqueueUnanalysed(games.map((g) => g.id))}
               />
             )}
             {profile && <Button title="See your insights" variant="secondary" onPress={() => router.push('/insights')} />}

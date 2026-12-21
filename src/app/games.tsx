@@ -2,12 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Button } from '../components/Button';
-import {
-  analysisAvailable,
-  cancelAnalysis,
-  enqueueUnanalysed,
-  useAnalysisQueue,
-} from '../lib/analysis/queue';
+import { AnalyseButtons } from '../components/AnalyseButtons';
+import { analysisAvailable, cancelAnalysis, useAnalysisQueue } from '../lib/analysis/queue';
 import type { GameAnalysis } from '../lib/analysis/types';
 import { getAllAnalyses, getAllGames } from '../lib/gameStore';
 import { SOURCE_NAME, type ImportedGame } from '../lib/import';
@@ -117,12 +113,9 @@ export default function Games() {
               </Text>
               <Button title="Stop" variant="secondary" onPress={cancelAnalysis} />
             </>
-          ) : analyses.size < games.length ? (
-            <Button
-              title={`Analyse ${games.length - analyses.size} unanalysed games`}
-              onPress={() => enqueueUnanalysed(games.map((g) => g.id))}
-            />
-          ) : null}
+          ) : (
+            <AnalyseButtons games={games} unanalysed={games.length - analyses.size} started={analyses.size > 0} />
+          )}
         </View>
       }
       initialNumToRender={20}
