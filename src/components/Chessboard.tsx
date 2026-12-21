@@ -27,6 +27,8 @@ type Props = {
   badge?: { square: string; text: string; color: string };
   /** Squares the app wants to point at without giving a move away, e.g. a lesson hint. */
   highlights?: string[];
+  /** A region to tint, e.g. the squares a lone king is boxed into. */
+  zone?: string[];
 };
 
 /**
@@ -60,6 +62,8 @@ function reachable(type: PieceSymbol, color: Color, from: string, to: string) {
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const SLIDE_MS = 240;
+/** The "box" tint: a soft version of the red planning mark. */
+const ZONE_COLOR = 'rgba(235, 97, 80, 0.38)';
 const FADE_MS = 140;
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -191,6 +195,7 @@ export function Chessboard({
   hints,
   badge,
   highlights,
+  zone,
 }: Props) {
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [selected, setSelected] = useState<Square | null>(null);
@@ -383,6 +388,9 @@ export function Chessboard({
                 }}
               >
                 {overlay && <View style={[StyleSheet.absoluteFill, { backgroundColor: overlay }]} />}
+                {zone?.includes(square) && (
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: ZONE_COLOR }]} testID={`zone-${square}`} />
+                )}
                 {highlights?.includes(square) && (
                   <View style={[StyleSheet.absoluteFill, { backgroundColor: MARK_COLOR.green }]} testID={`highlight-${square}`} />
                 )}

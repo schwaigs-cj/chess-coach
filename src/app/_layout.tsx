@@ -36,6 +36,7 @@ export default function RootLayout() {
         <Stack.Screen name="train/opening/[id]" options={{ title: 'Opening' }} />
         <Stack.Screen name="train/endgames" options={{ title: 'Endgames' }} />
         <Stack.Screen name="train/endgame/[id]" options={{ title: 'Endgame' }} />
+        <Stack.Screen name="train/technique/[id]" options={{ title: 'Show me' }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
       </Stack>
       <LaunchScreen />

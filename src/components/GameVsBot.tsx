@@ -23,6 +23,8 @@ type Props = {
   startFen?: string;
   /** Shown beside the bot's clock instead of its rating. */
   botLabel?: string;
+  /** Told the position after every move, e.g. to offer help from there. */
+  onPosition?: (fen: string) => void;
 };
 
 /** How long the bot waits before replying, so its move never lands instantly. */
@@ -47,6 +49,7 @@ export function GameVsBot({
   onGameOver,
   startFen,
   botLabel,
+  onPosition,
 }: Props) {
   const { width, height } = useWindowDimensions();
   const boardSize = Math.floor(Math.max(240, Math.min(width - 24, height - reservedHeight, 600)) / 8) * 8;
@@ -159,6 +162,11 @@ export function GameVsBot({
   useEffect(() => {
     if (over) setPremove(null);
   }, [over]);
+
+  useEffect(() => {
+    onPosition?.(fen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fen]);
 
   const reported = useRef(false);
   useEffect(() => {
