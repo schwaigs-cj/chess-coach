@@ -32,6 +32,17 @@ import {
   type CoachLine,
 } from '../../lib/coach/script';
 import { engineLine, stepLine, type LineStep } from '../../lib/coach/line';
+import {
+  evaluationWin,
+  finishedWin,
+  playVariationMove,
+  standing,
+  startVariation,
+  stepVariation,
+  variationFen,
+  variationTokens,
+  type Variation,
+} from '../../lib/coach/explore';
 import { useCoachVoice } from '../../lib/coach/voice';
 import { createEngine, type Engine } from '../../lib/engine';
 import { getGame } from '../../lib/gameStore';
@@ -42,7 +53,7 @@ import { theme } from '../../lib/theme';
 const OUTCOME = { win: 'You won', loss: 'You lost', draw: 'Draw' } as const;
 
 /** What the board shows for the current move. */
-type Mode = 'game' | 'best' | 'consequence' | 'retry';
+type Mode = 'game' | 'best' | 'consequence' | 'retry' | 'explore';
 
 const pct = (n: number) => `${Math.round(n)}%`;
 const say = (text: string, tone: CoachLine['tone'] = 'neutral'): CoachLine => ({ text, speech: toSpeech(text), tone });
@@ -101,6 +112,11 @@ export default function GameReview() {
   /** The engine's continuation shown by "What happens next", and the step on the board. */
   const [line, setLine] = useState<{ ply: number; steps: LineStep[]; loading: boolean } | null>(null);
   const [lineStep, setLineStep] = useState(0);
+  /** The player's own line, tried from a position of the game ("play it out"). */
+  const [variation, setVariation] = useState<Variation | null>(null);
+  /** White's winning chances for positions reached while playing a line out, by FEN. */
+  const [exploreWin, setExploreWin] = useState<Record<string, number>>({});
+  const [thinking, setThinking] = useState(false);
 
   // Jumping to a key moment goes straight there: the board cuts to the
   // position just before the key move, holds it for a beat, then plays that
@@ -122,6 +138,7 @@ export default function GameReview() {
     setMode('game');
     setRetried(null);
     setLine(null);
+    setVariation(null);
   };
   const go = (to: number) => {
     stopArrival();
@@ -151,9 +168,17 @@ export default function GameReview() {
   const engine = useRef<Engine | null>(null);
   useEffect(() => () => engine.current?.dispose(), []);
 
+  const exploringNow = mode === 'explore' && variation !== null;
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const onKey = (e: KeyboardEvent) => {
+      if (exploringNow) {
+        const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -Infinity, ArrowDown: Infinity }[e.key];
+        if (by === undefined) return;
+        e.preventDefault();
+        setVariation((v) => (v ? stepVariation(v, Math.max(-v.moves.length, Math.min(v.moves.length, by))) : v));
+        return;
+      }
       const step = (change: (p: number) => number) => {
         if (arrival.current) clearTimeout(arrival.current);
         arrival.current = null;
@@ -161,6 +186,7 @@ export default function GameReview() {
         setMode('game');
         setRetried(null);
         setLine(null);
+        setVariation(null);
         setPly((p) => Math.max(0, Math.min(moves.length, change(p))));
       };
       if (e.key === 'ArrowLeft') step((p) => p - 1);
@@ -172,7 +198,7 @@ export default function GameReview() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [moves.length]);
+  }, [moves.length, exploringNow]);
 
   // Stepping all the way to the end of an analysed game counts as a review.
   const logged = useRef(false);
@@ -183,6 +209,19 @@ export default function GameReview() {
   }, [ply, analysis, moves.length]);
 
   const verdictNow = ply > 0 ? analysis?.moves[ply - 1] : undefined;
+  // Changes only when a line starts, so the coach speaks once, not on every move tried.
+  const exploreStart = variation ? `${variation.root}:${variation.moves[0]?.san ?? ''}` : '';
+  const exploreFen = variation ? variationFen(variation) : undefined;
+
+  // Weigh up each position reached while playing a line out. Results are kept
+  // by position, so stepping back and forth asks the engine only once.
+  useEffect(() => {
+    if (!exploreFen || exploreWin[exploreFen] !== undefined || finishedWin(exploreFen) !== null) return;
+    (engine.current ??= createEngine())
+      .evaluate(exploreFen, { depth: 12 })
+      .then((e) => setExploreWin((w) => ({ ...w, [exploreFen]: evaluationWin(e) })))
+      .catch(() => {});
+  }, [exploreFen, exploreWin]);
   const coach = useMemo<CoachLine | null>(() => {
     if (!analysis || !game) return null;
     if (!verdictNow) return introLine(analysis.moves, labels, game.userColor);
@@ -202,6 +241,17 @@ export default function GameReview() {
       if (!step) return say(`Here's what ${verdictNow.san} allows.`, 'warn');
       return stepLine(step, game.userColor, lineStep, line?.loading ? Infinity : steps.length, verdictNow.winAfter);
     }
+    if (mode === 'explore' && exploreStart) {
+      const [root, first] = exploreStart.split(':');
+      const instead = analysis.moves[Number(root)];
+      if (!first)
+        return say('Your turn to explore. Move the pieces for either side, or tap Engine move to see the best reply.');
+      return say(
+        instead && instead.san !== first
+          ? `Let's see what happens after ${first} instead of ${instead.san}. Keep moving the pieces for either side, or tap Engine move.`
+          : `Let's play out ${first}. Keep moving the pieces for either side, or tap Engine move.`,
+      );
+    }
     if (mode === 'retry') {
       if (retried === null) return say(`You played ${verdictNow.san} here. Find a better move. Take your time.`);
       return retried
@@ -214,7 +264,7 @@ export default function GameReview() {
           );
     }
     return coachLine(verdictNow, label, game.userColor);
-  }, [analysis, game, verdictNow, labels, mode, retried, line, lineStep]);
+  }, [analysis, game, verdictNow, labels, mode, retried, line, lineStep, exploreStart]);
 
   // Speak the line for whatever is on the board. A short pause first, so
   // stepping quickly through moves doesn't start and cut off every line.
@@ -260,20 +310,90 @@ export default function GameReview() {
   }
   const retryable = canRetry(verdict, verdict ? labels[verdict.ply] : undefined, game.userColor);
   const retrying = mode === 'retry' && retryable;
+  const exploring = mode === 'explore' && variation !== null;
+  const exploreAt = exploring && variation.at > 0 ? variation.moves[variation.at - 1] : undefined;
 
-  const fen = viewingBest
+  /** Leave the game and try a move of your own from the position on the board. */
+  function explore(root: number, rootFen: string, uci: string) {
+    const v = playVariationMove(startVariation(root, rootFen), uci);
+    if (!v) return null;
+    stopArrival();
+    setLine(null);
+    setRetried(null);
+    setMode('explore');
+    setVariation(v);
+    return v;
+  }
+
+  /** The engine's best move for whichever side is to move in the line. */
+  function engineMove(from = variation) {
+    if (!from || thinking) return;
+    const fenNow = variationFen(from);
+    if (finishedWin(fenNow) !== null) return;
+    setThinking(true);
+    (engine.current ??= createEngine())
+      .bestMove(fenNow, { depth: 12 })
+      .then((best) => {
+        if (!best) return;
+        setVariation((v) => {
+          if (!v || variationFen(v) !== fenNow) return v;
+          return playVariationMove(v, best.from + best.to + (best.promotion ?? '')) ?? v;
+        });
+      })
+      .catch(() => {})
+      .finally(() => setThinking(false));
+  }
+
+  /** "Play out Nc6": the better move on the board, then the opponent's best answer. */
+  function playOutBest() {
+    if (!verdict?.bestUci) return;
+    const v = explore(verdict.ply, verdict.fenBefore, verdict.bestUci);
+    if (v) engineMove(v);
+  }
+
+  /** A move made on the board: follow the game if it's the move played, otherwise start a line. */
+  function onBoardMove(m: { from: string; to: string; promotion?: string }) {
+    const uci = m.from + m.to + (m.promotion ?? '');
+    if (exploring) {
+      setVariation((v) => (v ? (playVariationMove(v, uci) ?? v) : v));
+      return;
+    }
+    const root = viewingBest ? ply - 1 : ply;
+    const next = moves[root];
+    if (!viewingBest && next && next.from === m.from && next.to === m.to) return go(root + 1);
+    explore(root, viewingBest ? verdict.fenBefore : (current?.after ?? moves[0]?.before ?? DEFAULT_POSITION), uci);
+  }
+
+  const fen = exploring
+    ? variationFen(variation)
+    : viewingBest
     ? verdict.fenBefore
     : viewingConsequence
       ? (shownStep?.fenAfter ?? current!.after)
       : arriving && current
         ? current.before
         : (current?.after ?? moves[0]?.before ?? DEFAULT_POSITION);
-  const hints = viewingBest
+  const hints = exploring
+    ? undefined
+    : viewingBest
     ? [{ from: verdict.bestUci!.slice(0, 2), to: verdict.bestUci!.slice(2, 4), tone: 'green' as const }]
     : viewingConsequence && shownStep
       ? [{ from: shownStep.from, to: shownStep.to, tone: shownStep.color === game.userColor ? ('blue' as const) : ('alt' as const) }]
       : undefined;
-  const whiteWin = analysis ? winPercent(analysis.evals[viewingBest ? ply - 1 : ply]) : 50;
+  const gameWin = analysis ? winPercent(analysis.evals[exploring ? variation.root : viewingBest ? ply - 1 : ply]) : 50;
+  const knownWin = (f: string) => finishedWin(f) ?? exploreWin[f];
+  const exploredWin = exploring ? knownWin(variationFen(variation)) : undefined;
+  // While the engine weighs up a new position, the bar holds the last value it knows along the line.
+  const heldWin = exploring
+    ? (variation.moves
+        .slice(0, variation.at)
+        .map((m) => knownWin(m.fenBefore))
+        .findLast((w) => w !== undefined) ?? gameWin)
+    : gameWin;
+  const whiteWin = exploring ? (exploredWin ?? heldWin) : gameWin;
+  // Pieces can be moved, for either side, whenever the board shows a position of the game or of a line.
+  const canExplore = !!analysis && !arriving && (mode === 'game' || viewingBest || exploring);
+  const sideToMove = new Chess(fen).turn();
 
   const opponentColor = game.userColor === 'w' ? 'b' : 'w';
   const summary = analysis
@@ -317,8 +437,12 @@ export default function GameReview() {
             fen={fen}
             size={boardSize}
             orientation={game.userColor}
+            playerColor={canExplore ? sideToMove : undefined}
+            onMove={onBoardMove}
             lastMove={
-              viewingBest || arriving
+              exploring
+                ? (exploreAt ?? (variation.root > 0 ? moves[variation.root - 1] : undefined))
+                : viewingBest || arriving
                 ? arriving && ply > 1
                   ? moves[ply - 2]
                   : undefined
@@ -340,13 +464,15 @@ export default function GameReview() {
         {coach && (
           <ReviewCoach
             title={
-              verdict && info && label
+              exploring
+                ? 'Playing it out'
+                : verdict && info && label
                 ? `${Math.floor(verdict.ply / 2) + 1}${verdict.color === 'w' ? '.' : '…'} ${verdict.san} · ${info.name}${
                     verdict.motif ? ` · ${MOTIF_LABEL[verdict.motif]}` : ''
                   }`
                 : 'Coach'
             }
-            color={info?.color ?? theme.accent}
+            color={exploring ? theme.accent : (info?.color ?? theme.accent)}
             text={coach.text}
             voice={voice}
           >
@@ -378,7 +504,62 @@ export default function GameReview() {
                 </Pressable>
               </View>
             )}
-            {verdict && !viewingConsequence && (canShowBest || canShowConsequence || retryable) && (
+            {exploring && (
+              <View style={styles.explore} testID="explore">
+                <View style={styles.moves} testID="explore-line">
+                  {variation.at === 0 && <Text style={styles.move}>Back at the game position.</Text>}
+                  {variationTokens(variation).map((t) => (
+                    <Pressable key={t.at} onPress={() => setVariation((v) => (v ? { ...v, at: t.at } : v))}>
+                      <Text
+                        style={[styles.move, t.at <= variation.at && styles.exploreMove, t.at === variation.at && styles.moveCurrent]}
+                      >
+                        {t.text}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Text style={styles.body} testID="explore-standing">
+                  {standing(variationFen(variation), exploredWin ?? null, game.userColor)}
+                </Text>
+                <View style={styles.stepper}>
+                  <Pressable
+                    onPress={() => setVariation((v) => (v ? stepVariation(v, -1) : v))}
+                    disabled={variation.at === 0}
+                    style={[styles.stepButton, variation.at === 0 && styles.off]}
+                    accessibilityLabel="Take back a move"
+                    testID="explore-back"
+                  >
+                    <Text style={styles.navText}>◀</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setVariation((v) => (v ? stepVariation(v, 1) : v))}
+                    disabled={variation.at >= variation.moves.length}
+                    style={[styles.stepButton, variation.at >= variation.moves.length && styles.off]}
+                    accessibilityLabel="Forward a move"
+                    testID="explore-forward"
+                  >
+                    <Text style={styles.navText}>▶</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => engineMove()}
+                    disabled={thinking || finishedWin(variationFen(variation)) !== null}
+                    style={[
+                      styles.stepButton,
+                      styles.engineButton,
+                      (thinking || finishedWin(variationFen(variation)) !== null) && styles.off,
+                    ]}
+                    accessibilityRole="button"
+                    testID="engine-move"
+                  >
+                    <Text style={styles.chipText}>{thinking ? 'Thinking…' : 'Engine move'}</Text>
+                  </Pressable>
+                  <Pressable onPress={reset} style={[styles.stepButton, styles.gotIt]} accessibilityRole="button" testID="back-to-game">
+                    <Text style={styles.gotItText}>Back to game</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
+            {verdict && !viewingConsequence && !exploring && (canShowBest || canShowConsequence || retryable) && (
               <View style={styles.actions}>
                 {retryable && (
                   <Chip
@@ -395,6 +576,9 @@ export default function GameReview() {
                     onPress={explainConsequence}
                     testID="consequence"
                   />
+                )}
+                {canShowBest && verdict.bestSan && (
+                  <Chip title={`Play out ${verdict.bestSan}`} on={false} onPress={playOutBest} testID="play-out" />
                 )}
                 {canShowBest && (
                   <Chip
@@ -573,6 +757,9 @@ const styles = StyleSheet.create({
   stepButton: { minWidth: 44, height: 40, borderRadius: 10, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   stepCount: { flex: 1, textAlign: 'center', color: theme.textDim, fontSize: 14, fontWeight: '700' },
   gotIt: { backgroundColor: theme.accent },
+  engineButton: { flex: 1 },
+  explore: { gap: 8 },
+  exploreMove: { color: theme.text },
   gotItText: { color: theme.accentText, fontSize: 14, fontWeight: '800' },
   moves: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   move: { color: theme.textDim, fontSize: 15, paddingVertical: 3, paddingHorizontal: 5, borderRadius: 5 },
