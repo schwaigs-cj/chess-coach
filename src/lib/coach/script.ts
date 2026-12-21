@@ -1,5 +1,5 @@
 import type { Color } from 'chess.js';
-import { explainMove } from '../analysis/explain';
+import { explainMove, whyBetter } from '../analysis/explain';
 import { explainLabel, LABEL_INFO, type MoveLabel } from '../analysis/labels';
 import type { AnalysedMove } from '../analysis/types';
 
@@ -66,7 +66,7 @@ export function coachLine(move: AnalysedMove, label: MoveLabel, userColor: Color
   parts.push(
     label === 'great' && !mine
       ? `${move.san} is the move that punishes the mistake just before it.`
-      : (explainLabel(label, move) ?? explainMove(move)),
+      : (explainLabel(label, move) ?? explainMove(move, mine)),
   );
 
   // How much the move changed the game, always from the player's side.
@@ -93,6 +93,14 @@ export function coachLine(move: AnalysedMove, label: MoveLabel, userColor: Color
           : 'neutral'
         : 'neutral';
   return { text, speech: toSpeech(text), tone };
+}
+
+/** What the better move does, for when it is shown on the board instead of the move played. */
+export function betterMoveLine(move: AnalysedMove, userColor: Color): CoachLine {
+  const mine = move.color === userColor;
+  const why = whyBetter(move, mine) ?? 'Its point takes a few moves to show. Step through to see it.';
+  const text = `${move.bestSan} was better than ${move.san}. ${why}`;
+  return { text, speech: toSpeech(text), tone: 'praise' };
 }
 
 /** The opening line, before the first move: what to expect, from the real tally. */

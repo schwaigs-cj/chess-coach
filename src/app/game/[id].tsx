@@ -8,7 +8,7 @@ import { CoachNote } from '../../components/CoachNote';
 import { EvalBar, EvalGraph } from '../../components/EvalGraph';
 import { PuzzleBoard } from '../../components/PuzzleBoard';
 import { ReviewCoach } from '../../components/ReviewCoach';
-import { MOTIF_LABEL } from '../../lib/analysis/explain';
+import { MOTIF_LABEL, whyBetter } from '../../lib/analysis/explain';
 import { makeJudge } from '../../lib/analysis/judge';
 import {
   countLabels,
@@ -22,6 +22,7 @@ import { parseUci } from '../../lib/analysis/tactics';
 import { analyseNow, analysisAvailable, useAnalysisQueue } from '../../lib/analysis/queue';
 import type { GameAnalysis } from '../../lib/analysis/types';
 import {
+  betterMoveLine,
   canRetry,
   coachLine,
   gameMoveAgain,
@@ -31,7 +32,7 @@ import {
   toSpeech,
   type CoachLine,
 } from '../../lib/coach/script';
-import { engineLine, stepLine, type LineStep } from '../../lib/coach/line';
+import { BETTER_LENGTH, betterStepLine, engineLine, stepLine, type LineStep } from '../../lib/coach/line';
 import {
   evaluationWin,
   finishedWin,
@@ -109,9 +110,10 @@ export default function GameReview() {
   const [mode, setMode] = useState<Mode>('game');
   /** Outcome of the latest retry: null while trying, true when found first time. */
   const [retried, setRetried] = useState<boolean | null>(null);
-  /** The engine's continuation shown by "What happens next", and the step on the board. */
+  /** The engine's continuation from the move played or from the better move, and the step on the board. */
   const [line, setLine] = useState<{ ply: number; steps: LineStep[]; loading: boolean } | null>(null);
   const [lineStep, setLineStep] = useState(0);
+  const lineRequest = useRef(0);
   /** The player's own line, tried from a position of the game ("play it out"). */
   const [variation, setVariation] = useState<Variation | null>(null);
   /** White's winning chances for positions reached while playing a line out, by FEN. */
@@ -228,12 +230,10 @@ export default function GameReview() {
     const label = labels[verdictNow.ply];
     const mine = verdictNow.color === game.userColor;
     if (mode === 'best' && verdictNow.bestSan) {
-      return say(
-        `${verdictNow.bestSan} was the engine's choice here. It keeps ${mine ? 'your' : 'their'} winning chances near ${pct(
-          verdictNow.winBefore,
-        )}, instead of ${pct(verdictNow.winAfter)} after ${verdictNow.san}.`,
-        'praise',
-      );
+      const steps = line?.ply === verdictNow.ply ? line.steps : [];
+      return steps[lineStep]
+        ? betterStepLine(steps, lineStep, !line?.loading, verdictNow, game.userColor)
+        : betterMoveLine(verdictNow, game.userColor);
     }
     if (mode === 'consequence' && verdictNow.punishSan) {
       const steps = line?.ply === verdictNow.ply ? line.steps : [];
@@ -255,11 +255,16 @@ export default function GameReview() {
     if (mode === 'retry') {
       if (retried === null) return say(`You played ${verdictNow.san} here. Find a better move. Take your time.`);
       return retried
-        ? say(`Well found! That keeps your winning chances near ${pct(verdictNow.winBefore)}.`, 'praise')
-        : say(
-            `${verdictNow.bestSan ?? 'The engine move'} was the move to find. It keeps your winning chances near ${pct(
+        ? say(
+            `Well found! The engine's pick is ${verdictNow.bestSan ?? 'the same'}. ${whyBetter(verdictNow) ?? ''} That keeps your winning chances near ${pct(
               verdictNow.winBefore,
-            )}. Retry it once more to lock it in.`,
+            )}.`.replace(/ {2,}/g, ' '),
+            'praise',
+          )
+        : say(
+            `${verdictNow.bestSan ?? 'The engine move'} was the move to find. ${whyBetter(verdictNow) ?? ''} It keeps your winning chances near ${pct(
+              verdictNow.winBefore,
+            )}. Retry it once more to lock it in.`.replace(/ {2,}/g, ' '),
             'neutral',
           );
     }
@@ -294,22 +299,37 @@ export default function GameReview() {
   const reply = replyUci && current ? new Chess(current.after).move(parseUci(replyUci)) : undefined;
   const canShowConsequence = !!reply && verdict?.color === game.userColor;
   const viewingConsequence = mode === 'consequence' && canShowConsequence;
-  const shownSteps = viewingConsequence && line?.ply === verdict?.ply ? line.steps : [];
+  const viewingLine = viewingBest || viewingConsequence;
+  const shownSteps = viewingLine && line?.ply === verdict?.ply ? line.steps : [];
   const shownStep = shownSteps[Math.min(lineStep, shownSteps.length - 1)];
 
+  /** Plays an engine line on the board one step at a time, starting with a move that is already known. */
+  function showLine(next: 'best' | 'consequence', forPly: number, from: string, firstUci: string, length?: number) {
+    setRetried(null);
+    setMode(next);
+    setLineStep(0);
+    // The first move is known already; the engine fills in the rest.
+    const first: { ply: number; steps: LineStep[]; loading: boolean } = { ply: forPly, steps: [], loading: true };
+    // Identifies this request, so a line opened and closed quickly can't fill in the next one.
+    const request = ++lineRequest.current;
+    const update = (steps: LineStep[], loading: boolean) => {
+      if (lineRequest.current === request) setLine((l) => (l ? { ply: forPly, steps, loading } : l));
+    };
+    setLine(first);
+    engineLine((engine.current ??= createEngine()), from, firstUci, length, (steps) => update(steps, true))
+      .catch(() => engineLine({ bestMove: async () => null } as unknown as Engine, from, firstUci))
+      .then((steps) => update(steps, false));
+  }
   function explainConsequence() {
     if (!verdict || !current || !replyUci) return;
     if (viewingConsequence) return reset();
-    const forPly = verdict.ply;
-    setMode('consequence');
-    setLineStep(0);
-    // The first reply is known already; the engine fills in the rest.
-    setLine({ ply: forPly, steps: [], loading: true });
-    const update = (steps: LineStep[]) =>
-      setLine((l) => (l?.ply === forPly && l.loading ? { ply: forPly, steps, loading: true } : l));
-    engineLine((engine.current ??= createEngine()), current.after, replyUci, undefined, update)
-      .catch(() => engineLine({ bestMove: async () => null } as unknown as Engine, current.after, replyUci))
-      .then((steps) => setLine((l) => (l?.ply === forPly ? { ply: forPly, steps, loading: false } : l)));
+    showLine('consequence', verdict.ply, current.after, replyUci);
+  }
+  /** "See why Nf3 is better": the better move on the board, then the moves that follow it. */
+  function explainBest() {
+    if (!verdict?.bestUci) return;
+    if (viewingBest) return reset();
+    showLine('best', verdict.ply, verdict.fenBefore, verdict.bestUci, BETTER_LENGTH);
   }
   const retryable = canRetry(verdict, verdict ? labels[verdict.ply] : undefined, game.userColor);
   const retrying = mode === 'retry' && retryable;
@@ -347,11 +367,24 @@ export default function GameReview() {
       .finally(() => setThinking(false));
   }
 
-  /** "Play out Nc6": the better move on the board, then the opponent's best answer. */
-  function playOutBest() {
-    if (!verdict?.bestUci) return;
-    const v = explore(verdict.ply, verdict.fenBefore, verdict.bestUci);
-    if (v) engineMove(v);
+  /** The better line up to the step on the board, as a variation the player can carry on from. */
+  function betterVariation() {
+    if (!verdict?.bestUci) return null;
+    const steps = shownSteps.slice(0, lineStep + 1);
+    const ucis = steps.length ? steps.map((st) => st.from + st.to + (st.promotion ?? '')) : [verdict.bestUci];
+    return ucis.reduce<Variation | null>((v, uci) => v && playVariationMove(v, uci), startVariation(verdict.ply, verdict.fenBefore));
+  }
+
+  /** Leave the better line at the step on the board and try your own moves from there. */
+  function playOutBest(uci?: string) {
+    const from = betterVariation();
+    const v = from && uci ? playVariationMove(from, uci) : from;
+    if (!v) return;
+    stopArrival();
+    setLine(null);
+    setRetried(null);
+    setMode('explore');
+    setVariation(v);
   }
 
   /** A move made on the board: follow the game if it's the move played, otherwise start a line. */
@@ -361,16 +394,17 @@ export default function GameReview() {
       setVariation((v) => (v ? (playVariationMove(v, uci) ?? v) : v));
       return;
     }
-    const root = viewingBest ? ply - 1 : ply;
+    if (viewingBest) return playOutBest(uci);
+    const root = ply;
     const next = moves[root];
-    if (!viewingBest && next && next.from === m.from && next.to === m.to) return go(root + 1);
-    explore(root, viewingBest ? verdict.fenBefore : (current?.after ?? moves[0]?.before ?? DEFAULT_POSITION), uci);
+    if (next && next.from === m.from && next.to === m.to) return go(root + 1);
+    explore(root, current?.after ?? moves[0]?.before ?? DEFAULT_POSITION, uci);
   }
 
   const fen = exploring
     ? variationFen(variation)
     : viewingBest
-    ? verdict.fenBefore
+    ? (shownStep?.fenAfter ?? verdict.fenBefore)
     : viewingConsequence
       ? (shownStep?.fenAfter ?? current!.after)
       : arriving && current
@@ -379,7 +413,11 @@ export default function GameReview() {
   const hints = exploring
     ? undefined
     : viewingBest
-    ? [{ from: verdict.bestUci!.slice(0, 2), to: verdict.bestUci!.slice(2, 4), tone: 'green' as const }]
+    ? [
+        shownStep
+          ? { from: shownStep.from, to: shownStep.to, tone: shownStep.color === verdict.color ? ('green' as const) : ('alt' as const) }
+          : { from: verdict.bestUci!.slice(0, 2), to: verdict.bestUci!.slice(2, 4), tone: 'green' as const },
+      ]
     : viewingConsequence && shownStep
       ? [{ from: shownStep.from, to: shownStep.to, tone: shownStep.color === game.userColor ? ('blue' as const) : ('alt' as const) }]
       : undefined;
@@ -448,7 +486,7 @@ export default function GameReview() {
                 : viewingBest || arriving
                 ? arriving && ply > 1
                   ? moves[ply - 2]
-                  : undefined
+                  : shownStep
                 : viewingConsequence
                   ? (shownStep ?? current)
                   : current
@@ -479,7 +517,7 @@ export default function GameReview() {
             text={coach.text}
             voice={voice}
           >
-            {viewingConsequence && (
+            {viewingLine && (
               <View style={styles.stepper} testID="line-stepper">
                 <Pressable
                   onPress={() => setLineStep((i) => Math.max(0, i - 1))}
@@ -505,6 +543,11 @@ export default function GameReview() {
                 <Pressable onPress={reset} style={[styles.stepButton, styles.gotIt]} accessibilityRole="button" testID="got-it">
                   <Text style={styles.gotItText}>Got it</Text>
                 </Pressable>
+              </View>
+            )}
+            {viewingBest && (
+              <View style={styles.actions}>
+                <Chip title="Try your own moves from here" on={false} onPress={() => playOutBest()} testID="play-out" />
               </View>
             )}
             {exploring && (
@@ -562,7 +605,7 @@ export default function GameReview() {
                 </View>
               </View>
             )}
-            {verdict && !viewingConsequence && !exploring && (canShowBest || canShowConsequence || retryable) && (
+            {verdict && !viewingLine && !exploring && (canShowBest || canShowConsequence || retryable) && (
               <View style={styles.actions}>
                 {retryable && (
                   <Chip
@@ -580,14 +623,11 @@ export default function GameReview() {
                     testID="consequence"
                   />
                 )}
-                {canShowBest && verdict.bestSan && (
-                  <Chip title={`Play out ${verdict.bestSan}`} on={false} onPress={playOutBest} testID="play-out" />
-                )}
                 {canShowBest && (
                   <Chip
-                    title={viewingBest ? 'Back to the move played' : `Show ${verdict.bestSan ?? 'the better move'}`}
-                    on={viewingBest}
-                    onPress={() => switchMode('best')}
+                    title={verdict.bestSan ? `See why ${verdict.bestSan} is better` : 'See the better move'}
+                    on={false}
+                    onPress={explainBest}
                     testID="show-best"
                   />
                 )}

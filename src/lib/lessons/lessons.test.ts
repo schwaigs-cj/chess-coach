@@ -84,7 +84,7 @@ describe('lesson text', () => {
   it('names the free piece and why taking it works', () => {
     const lesson = lessonOf(freeQueen(), 4);
     expect(lesson.text.happened).toContain('queen on h4 was there to win with Nxh4');
-    expect(lesson.text.why).toContain('Nxh4 wins the queen on h4.');
+    expect(lesson.text.why).toContain('Nxh4 wins their queen on h4 for free');
     expect(lesson.text.hints[1]).toBe('The move is with your knight on f3.');
   });
 

@@ -1,7 +1,10 @@
 import { Chess, type Color, type Move } from 'chess.js';
 import type { Engine } from '../engine';
-import { parseUci } from '../analysis/tactics';
-import { toSpeech, type CoachLine } from './script';
+import { gainOn, reasonsFor, sayReasons } from '../analysis/reasons';
+import { parseUci, VALUE } from '../analysis/tactics';
+import type { AnalysedMove } from '../analysis/types';
+import { describeGain } from '../train/feedback';
+import { betterMoveLine, toSpeech, type CoachLine } from './script';
 
 // "What happens next": the engine's own continuation after a move, played out
 // on the board one step at a time, with a short coach line per step. The
@@ -17,6 +20,7 @@ export type LineStep = {
   color: Color;
   fenAfter: string;
   captured?: Move['captured'];
+  promotion?: Move['promotion'];
   check: boolean;
   mate: boolean;
 };
@@ -34,6 +38,7 @@ function toStep(move: Move, fenAfter: string, chess: Chess): LineStep {
     color: move.color,
     fenAfter,
     captured: move.captured,
+    promotion: move.promotion,
     check: chess.isCheck(),
     mate: chess.isCheckmate(),
   };
@@ -69,6 +74,59 @@ export async function engineLine(
     next = best ? best.from + best.to + (best.promotion ?? '') : undefined;
   }
   return steps;
+}
+
+const VALUES: Record<string, number> = { ...VALUE, k: 0 };
+
+/** Material balance in pawns, from one side's point of view. */
+function balance(fen: string, color: Color) {
+  let total = 0;
+  for (const p of new Chess(fen).board().flat()) if (p) total += (p.color === color ? 1 : -1) * VALUES[p.type];
+  return total;
+}
+
+/** How many moves of the better line to show: the move, two replies, and what follows each. */
+export const BETTER_LENGTH = 5;
+
+/**
+ * One coach line for a step of "why the better move works": the move, the
+ * likely replies, and what each of the player's moves does. The last step
+ * sums up what the line gained.
+ */
+export function betterStepLine(steps: LineStep[], index: number, done: boolean, move: AnalysedMove, userColor: Color): CoachLine {
+  const step = steps[index];
+  const mover = move.color;
+  const mine = step.color === userColor;
+  if (index === 0) return betterMoveLine(move, userColor);
+  const fenBefore = steps[index - 1].fenAfter;
+  const parts: string[] = [];
+  if (step.mate) parts.push(`${mine ? 'You play' : 'Your opponent plays'} ${step.san}. Checkmate.`);
+  else {
+    const said = sayReasons(reasonsFor(fenBefore, step.from + step.to + (step.promotion ?? ''), mine));
+    const who =
+      step.color === mover
+        ? `Then ${mine ? 'you play' : 'your opponent plays'} ${step.san}`
+        : `${mine ? 'Your' : 'Your opponent’s'} best reply is ${step.san}`;
+    parts.push(said ? `${who}. It ${said.does}.${said.then}` : `${who}.`);
+  }
+  if (done && index === steps.length - 1 && !step.mate) {
+    const owner = move.color === userColor ? 'your' : 'their';
+    // Only add up material once the captures have stopped, so half a trade isn't called a win.
+    const settled = !hasCapture(step.fenAfter);
+    const gain = balance(step.fenAfter, mover) - balance(move.fenBefore, mover);
+    if (settled && gain > 0) parts.push(`This line wins ${describeGain(gain)}.`);
+    parts.push(
+      `That keeps ${owner} winning chances near ${Math.round(move.winBefore)}%, instead of ${Math.round(move.winAfter)}% after ${move.san}.`,
+    );
+  }
+  const text = parts.join(' ');
+  return { text, speech: toSpeech(text), tone: step.color === mover ? 'praise' : 'neutral' };
+}
+
+/** Whether the side to move has a capture that wins something. */
+function hasCapture(fen: string) {
+  const chess = new Chess(fen);
+  return chess.moves({ verbose: true }).some((m) => m.captured && gainOn(chess, m.to) > 0);
 }
 
 /** One coach sentence for a step of the line, from the player's point of view. */
