@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import type { Color } from 'chess.js';
 import { Button } from '../../../components/Button';
 import { GameVsBot } from '../../../components/GameVsBot';
 import { ENDGAMES, type Endgame } from '../../../lib/endgames';
+import { fromFen } from '../../../lib/techniques/boxMate';
+import { techniqueForEndgame } from '../../../lib/techniques/techniques';
 import type { GameResult } from '../../../lib/placement';
 import { logActivity } from '../../../lib/train/log';
 import { recordReview } from '../../../lib/train/srs';
@@ -23,6 +25,7 @@ function EndgameDrill({ id }: { id: string }) {
   const next = ENDGAMES[at + 1] as Endgame | undefined;
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
+  const [fen, setFen] = useState<string | null>(null);
 
   if (!endgame) {
     return (
@@ -32,6 +35,12 @@ function EndgameDrill({ id }: { id: string }) {
     );
   }
 
+  const technique = techniqueForEndgame(endgame.id);
+  // "Show me from here" works while the position is still a plain box mate.
+  const here = fen && fen !== endgame.fen && fromFen(fen) ? fen : null;
+  const showMe = (from?: string | null) =>
+    technique && router.push({ pathname: '/train/technique/[id]', params: { id: technique.id, ...(from ? { fen: from } : {}) } });
+
   const passed = result !== null && (result === 'win' || (endgame.goal === 'draw' && result === 'draw'));
 
   return (
@@ -40,6 +49,18 @@ function EndgameDrill({ id }: { id: string }) {
       <View style={styles.text}>
         <Text style={styles.goal}>{endgame.goal === 'win' ? 'Your task: win.' : 'Your task: hold the draw.'}</Text>
         <Text style={styles.body}>{endgame.lesson}</Text>
+        {technique && (
+          <View style={styles.links}>
+            <Pressable onPress={() => showMe()} accessibilityRole="button" testID="show-me">
+              <Text style={styles.link}>Show me how</Text>
+            </Pressable>
+            {here && result === null && (
+              <Pressable onPress={() => showMe(here)} accessibilityRole="button" testID="show-me-here">
+                <Text style={styles.link}>Show me from here</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
       </View>
       <GameVsBot
         key={attempt}
@@ -47,6 +68,7 @@ function EndgameDrill({ id }: { id: string }) {
         botElo={3190}
         botLabel="Engine · full strength"
         startFen={endgame.fen}
+        onPosition={setFen}
         reservedHeight={430}
         onGameOver={(outcome) => {
           setResult(outcome.result);
@@ -64,7 +86,8 @@ function EndgameDrill({ id }: { id: string }) {
                 ? 'That one slipped away. Read the idea again and have another go.'
                 : 'The draw got away. Read the idea again and have another go.'}
           </Text>
-          <Button title="Try again" variant={passed ? 'secondary' : 'primary'} onPress={() => { setResult(null); setAttempt(attempt + 1); }} />
+          {technique && !passed && <Button title="Show me how" variant="primary" onPress={() => showMe()} />}
+          <Button title="Try again" variant={passed || technique ? 'secondary' : 'primary'} onPress={() => { setResult(null); setFen(null); setAttempt(attempt + 1); }} />
           {next && <NextButton next={next} primary={passed} />}
           <Button title="Back to endgames" variant="secondary" onPress={() => router.back()} />
         </View>
@@ -94,4 +117,6 @@ const styles = StyleSheet.create({
   text: { width: '100%', maxWidth: 560, gap: 8 },
   goal: { color: theme.text, fontSize: 17, fontWeight: '800' },
   body: { color: theme.textDim, fontSize: 14, lineHeight: 20 },
+  links: { flexDirection: 'row', gap: 20 },
+  link: { color: theme.accent, fontSize: 14, fontWeight: '700', paddingVertical: 4 },
 });
