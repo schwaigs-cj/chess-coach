@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { cancelAnalysis } from '../lib/analysis/queue';
 import { useAuth } from '../lib/auth';
 import { clearAllGameData } from '../lib/gameStore';
+import { useCoachVoice } from '../lib/coach/voice';
 import { STORAGE_KEYS } from '../lib/settings';
 import { supabase } from '../lib/supabase';
 import { clearLog } from '../lib/train/log';
@@ -36,6 +37,7 @@ function Confirm({ title, onConfirm }: { title: string; onConfirm: () => void | 
 export default function SettingsScreen() {
   const { configured, session, signOut } = useAuth();
   const [message, setMessage] = useState<string | null>(null);
+  const voice = useCoachVoice();
 
   async function deleteAccount() {
     const { error } = await supabase!.functions.invoke('delete-account', { body: {} });
@@ -70,6 +72,22 @@ export default function SettingsScreen() {
             <Text style={styles.body}>
               Guest mode: everything is saved on this device only. Accounts aren’t switched on in this build.
             </Text>
+          )}
+        </View>
+
+        <Text style={styles.heading}>Voice coach</Text>
+        <View style={styles.card}>
+          <Text style={styles.body}>
+            {voice.checked && !voice.available
+              ? 'This browser has no built-in speech voice, so the coach is text only here. Safari, Chrome and Edge can speak.'
+              : 'The coach reads its notes aloud in game review and lessons, using your device’s own voice. The text always stays on screen.'}
+          </Text>
+          {voice.available && (
+            <Button
+              title={voice.enabled ? 'Turn the voice off' : 'Turn the voice on'}
+              variant={voice.enabled ? 'secondary' : 'primary'}
+              onPress={() => voice.setEnabled(!voice.enabled)}
+            />
           )}
         </View>
 
