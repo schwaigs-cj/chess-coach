@@ -1,5 +1,7 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { applyUci, attacksFrom, isFork, materialWonBy, VALUE } from '../analysis/tactics';
+import { whatItAllows } from '../analysis/explain';
+import { reasonsFor, sayReasons } from '../analysis/reasons';
+import { applyUci, attacksFrom, isFork, materialWonBy, PIECE_NAME, VALUE } from '../analysis/tactics';
 import type { AnalysedMove, GameAnalysis, Motif, MoveClass } from '../analysis/types';
 import type { ImportedGame } from '../import/types';
 
@@ -58,14 +60,7 @@ export type LessonText = {
   takeaway: string;
 };
 
-export const PIECE_NAME: Record<PieceSymbol, string> = {
-  p: 'pawn',
-  n: 'knight',
-  b: 'bishop',
-  r: 'rook',
-  q: 'queen',
-  k: 'king',
-};
+export { PIECE_NAME };
 
 export const UNIT_INFO: Record<Unit, { title: string; blurb: string }> = {
   'hung-piece': { title: 'Guard your pieces', blurb: 'Moves that left something free to take.' },
@@ -218,11 +213,13 @@ function happenedText(f: Facts): string {
       break;
     }
     case 'tactic':
-      what = `${you}, and the engine’s answer${punish ? `, ${punish},` : ''} wins ground by force.`;
+    case 'positional': {
+      const allows = f.punish && whatItAllows(f.fenAfterPlayed, f.punish.uci);
+      if (allows) what = `${you}, and that lets ${allows}`;
+      else if (f.unit === 'tactic') what = `${you}. The trouble starts with ${punish ?? 'the reply'} and takes a few moves to show.`;
+      else what = `${you}. Nothing is lost right away, but there was a more useful move.`;
       break;
-    case 'positional':
-      what = `${you}. There’s no single trick behind it: the engine simply rates the position lower afterwards.`;
-      break;
+    }
   }
 
   // A capture that gets recaptured is a trade, whatever the motif: say what changed hands.
@@ -283,11 +280,8 @@ function whyText(f: Facts): string {
   else if (f.unit === 'missed-mate' && f.mateBefore) parts.push(`${best} starts a forced checkmate in ${Math.abs(f.mateBefore)}.`);
 
   if (!parts.length) {
-    const taken = captureOf(f.fen, f.best.uci);
-    const hit = forkTargets(f.fen, f.best.uci);
-    if (taken && materialWonBy(f.fen, f.best.uci) >= 2) parts.push(`${best} wins the ${nameOf(taken)}.`);
-    else if (hit.length) parts.push(`${best} attacks ${joinTargets(hit, 'the')} at once.`);
-    else if (after?.inCheck()) parts.push(`${best} comes with check.`);
+    const said = sayReasons(reasonsFor(f.fen, f.best.uci));
+    if (said) parts.push(`${best} ${said.does}.${said.then}`);
   }
 
   // For mistakes that allowed something, confirm the threat is gone.
@@ -303,6 +297,21 @@ function whyText(f: Facts): string {
   parts.push(`It keeps your winning chances near ${pct(f.winBefore)}, where your game move dropped them to ${pct(f.winAfter)}.`);
   if (!parts.slice(0, -1).length) parts.unshift(`${best} is the engine’s choice.`);
   return parts.join(' ');
+}
+
+function lessonText(facts: Facts): LessonText {
+  const piece = new Chess(facts.fen).get(facts.best.uci.slice(0, 2) as Square);
+  return {
+    setup: `Move ${facts.moveNumber.replace(/[.…]$/, '')} against ${facts.opponent}. You were ${standing(facts.winBefore)} (${pct(facts.winBefore)} winning chances).`,
+    happened: happenedText(facts),
+    goal: GOAL[facts.unit],
+    hints: [
+      FIRST_HINT[facts.unit],
+      piece ? `The move is with your ${PIECE_NAME[piece.type]} on ${facts.best.uci.slice(0, 2)}.` : 'Look at your most active piece.',
+    ],
+    why: whyText(facts),
+    takeaway: TAKEAWAY[facts.unit],
+  };
 }
 
 /** Builds the lesson for one analysed move, or null when there's nothing to teach. */
@@ -350,19 +359,15 @@ export function buildLesson(game: ImportedGame, analysis: GameAnalysis, move: An
     mateAfter: mateFor(other(move.color), analysis.evals[move.ply + 1]?.mate),
   };
 
-  const piece = new Chess(move.fenBefore).get(best.uci.slice(0, 2) as Square);
-  const text: LessonText = {
-    setup: `Move ${facts.moveNumber.replace(/[.…]$/, '')} against ${game.opponent}. You were ${standing(move.winBefore)} (${pct(move.winBefore)} winning chances).`,
-    happened: happenedText(facts),
-    goal: GOAL[facts.unit],
-    hints: [
-      FIRST_HINT[facts.unit],
-      piece ? `The move is with your ${PIECE_NAME[piece.type]} on ${best.uci.slice(0, 2)}.` : 'Look at your most active piece.',
-    ],
-    why: whyText(facts),
-    takeaway: TAKEAWAY[facts.unit],
+  // Written when first read: a course can hold hundreds of lessons, and
+  // working out the reasons for one takes a few milliseconds.
+  let text: LessonText | undefined;
+  return {
+    ...facts,
+    get text() {
+      return (text ??= lessonText(facts));
+    },
   };
-  return { ...facts, text };
 }
 
 /**
