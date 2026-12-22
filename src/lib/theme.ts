@@ -51,6 +51,10 @@ export const theme = {
     miss: '#E2789A',
   },
 
+  // Home and the first-login tour: a night sky, and one colour per feature.
+  sky: { top: '#0B1716', middle: '#12302C', star: '#ffffff', card: 'rgba(24, 38, 36, 0.93)', cardEdge: 'rgba(46, 211, 176, 0.33)', track: 'rgba(255, 255, 255, 0.18)' },
+  feature: { review: '#F0604D', lessons: '#7CCB6B', puzzles: '#2ED3B0', openings: '#5FA8E8', endgames: '#F0C15C', play: '#E2789A' },
+
   board: {
     light: '#f0d9b5',
     dark: '#b58863',
@@ -69,14 +73,16 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 6, md: 12, lg: 16, pill: 999 } as const;
 
 /** Fixed sizes: the smallest tap target, buttons, icons and thin bars. */
-export const size = { tap: 44, button: 52, icon: 22, badge: 20, bar: 8, evalBar: 14, dot: 8, edge: 4, column: 560 } as const;
+export const size = { tap: 44, button: 52, icon: 22, badge: 20, bar: 8, evalBar: 14, dot: 8, edge: 4, column: 560, tile: 116, tileIcon: 28, tileArt: 92 } as const;
 
 /** Below this height the coach's text gets smaller, so the board and buttons still fit. */
 export const SHORT_SCREEN = 700;
 
 /** Text styles. The app uses the system font throughout. */
 export const type = {
+  hero: { fontSize: 84, lineHeight: 90, fontWeight: '800' },
   display: { fontSize: 44, lineHeight: 48, fontWeight: '800' },
+  headline: { fontSize: 30, lineHeight: 35, fontWeight: '800' },
   title: { fontSize: 20, lineHeight: 26, fontWeight: '800' },
   coach: { fontSize: 19, lineHeight: 26, fontWeight: '700' },
   heading: { fontSize: 17, lineHeight: 22, fontWeight: '700' },

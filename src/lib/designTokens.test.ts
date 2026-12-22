@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 // Home, Puzzles and Game Review take every colour, size and gap from theme.ts.
 const FILES = [
   'app/index.tsx',
+  'app/welcome.tsx',
+  'app/menu.tsx',
   'app/train/puzzles.tsx',
   'app/game/[id].tsx',
   'app/game/full/[id].tsx',
@@ -14,7 +16,11 @@ const FILES = [
   'components/CoachNote.tsx',
   'components/EvalGraph.tsx',
   'components/KeyMoment.tsx',
+  'components/FeatureTile.tsx',
   'components/PuzzleBoard.tsx',
+  'components/Rocket.tsx',
+  'components/Sky.tsx',
+  'components/tourSteps.ts',
   'components/ReviewCoach.tsx',
   'components/Txt.tsx',
 ];

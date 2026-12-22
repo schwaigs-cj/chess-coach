@@ -21,6 +21,7 @@ const PATHS = {
   plan: 'M5 6 H19 V20 H5 Z M5 10.5 H19 M9 3.5 V7 M15 3.5 V7',
   insights: 'M5 20 V13 M12 20 V5 M19 20 V9.5',
   account: 'M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 Z M4.5 20.5 C5.5 16.5 8.5 15 12 15 C15.5 15 18.5 16.5 19.5 20.5',
+  menu: 'M4 7 H20 M4 12 H20 M4 17 H20',
   settings: 'M4 7.5 H20 M4 16.5 H20 M9 5 V10 M15 14 V19',
 } as const;
 

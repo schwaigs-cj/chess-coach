@@ -33,6 +33,10 @@ curtain off after it, so the app is wiped into view from the bottom with a teal 
 trailing the edge (`src/components/LaunchScreen.tsx`). It runs once per start and takes about a
 second and a half. With Reduce Motion on, the curtain fades instead.
 
+On Home and at the end of the tour the pawn rises into place and hovers on its exhaust
+(`src/components/Rocket.tsx`). The tour's boards play their moves over and over. Both hold still
+with Reduce Motion on.
+
 Elsewhere motion is functional: pieces glide between squares, nothing bounces or loops.
 
 The one exception is finishing a lesson or a practice set: a single burst of teal, coral and amber
@@ -109,6 +113,15 @@ marks, no scolding, and the word "blunder" only for moves the engine graded as o
 In reviews and puzzles the coach talks to a 400-rated player: pieces by name, the move in notation
 only when asking about it, no percentages, one idea per message. The words live in
 `src/lib/coach/plain.ts` and only say what the saved analysis or the board can prove.
+
+## Home and the tour
+
+The two showpiece screens. Both stand on `Sky` (`src/components/Sky.tsx`): a night sky over a
+chessboard running to the horizon, with one glow in the colour of what's on screen
+(`theme.feature` has a colour per feature). Home is the rating, the rocket, one mission card and a
+`FeatureTile` per feature; everything else is in the menu. The tour (`src/app/welcome.tsx`) opens by
+itself once, for someone with no account, games or placement, and starts with a checkmate to play.
+Its steps are in `src/components/tourSteps.ts`.
 
 ## Not done yet
 
