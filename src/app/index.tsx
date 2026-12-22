@@ -1,152 +1,178 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, type Href } from 'expo-router';
-import { Button } from '../components/Button';
-import { useAuth } from '../lib/auth';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Redirect, router, type Href } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnalyseButtons } from '../components/AnalyseButtons';
-import { CATEGORY_LABEL, LEAK_INFO } from '../lib/coach/advice';
-import { BAND_GOAL, fromAccount } from '../lib/coach/level';
+import { Button, IconButton } from '../components/Button';
+import { Card } from '../components/Card';
+import { FeatureTile } from '../components/FeatureTile';
+import { Meter } from '../components/LessonBits';
+import { Logo } from '../components/Logo';
+import { Rocket } from '../components/Rocket';
+import { Sky } from '../components/Sky';
+import { Txt } from '../components/Txt';
+import { analysisAvailable } from '../lib/analysis/queue';
+import { CATEGORY_LABEL } from '../lib/coach/advice';
 import { usePlan } from '../lib/coach/usePlan';
 import { isRated, MIN_GAMES } from '../lib/placement';
-import { theme } from '../lib/theme';
+import { tourSeen } from '../lib/tour';
+import { size, space, theme } from '../lib/theme';
 
-function Tile({ title, detail, href }: { title: string; detail: string; href: Href }) {
-  return (
-    <Pressable
-      onPress={() => router.push(href)}
-      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}
-      accessibilityRole="button"
-    >
-      <Text style={styles.tileTitle}>{title}</Text>
-      <Text style={styles.dim}>{detail}</Text>
-    </Pressable>
-  );
-}
+/** The sky behind the rocket, below the status bar. */
+const HERO = 460;
+/** How far the main card rides up over the chessboard floor. */
+const OVERLAP = 130;
+const ROCKET = 170;
+/** Ratings climb in steps of this size. */
+const MILESTONE = 100;
 
 export default function Home() {
-  const { configured, session } = useAuth();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [scrolled, setScrolled] = useState(false);
   const { loading, games, analyses, accounts, placement, profile, level, queue, plan, streak } = usePlan();
-  if (loading) return <View style={styles.screen} />;
+  const [seen, setSeen] = useState<boolean | null>(null);
+  useEffect(() => {
+    tourSeen().then(setSeen);
+  }, []);
+  if (loading || seen === null) return <View style={styles.screen} />;
+
+  // Only someone new gets the tour by itself; anyone can take it again from the menu.
+  if (!seen && accounts.length === 0 && games.length === 0 && placement === null) return <Redirect href="/welcome" />;
 
   const placing = placement !== null && !isRated(placement);
   const unanalysed = games.length - analyses.size;
+  const analysing = queue.remaining > 0;
   const next = plan.today[0];
-  const topLeak = profile?.leaks[0];
+  const lastLoss = games.filter((g) => g.result === 'loss').sort((a, b) => b.playedAt - a.playedAt)[0];
+  const goal = level && (Math.floor(level.rating / MILESTONE) + 1) * MILESTONE;
+  const go = (href: Href) => () => router.push(href);
+
+  // One card carries the screen's one main action: get a level, study the games, or do today's task.
+  const main = !level ? 'link' : !profile && unanalysed > 0 && !analysing && analysisAvailable ? 'analyse' : next ? 'next' : null;
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <View style={styles.column}>
-        {level ? (
-          <View style={styles.card}>
-            <Text style={styles.dim}>Your rating · {level.source}</Text>
-            <Text style={styles.rating} testID="home-rating">
-              {level.rating}
-            </Text>
-            <Text style={styles.goal}>{BAND_GOAL[level.band]}</Text>
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
+        onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > space.sm)}
+        scrollEventThrottle={16}
+      >
+        <View style={{ height: HERO + insets.top }}>
+          <Sky width={width} height={HERO + insets.top} horizon={0.66} glowX={0.74} glowY={0.42} clear={0.5} />
+          <View style={[styles.hero, { paddingTop: insets.top + space.sm }]}>
+            <View style={styles.top}>
+              <Logo />
+              <IconButton icon="menu" label="Menu" onPress={go('/menu')} testID="home-menu" />
+            </View>
+            <View style={styles.stage}>
+              <View style={styles.fill}>
+                {level && goal ? (
+                  <>
+                    <Txt variant="label" color={theme.accent}>
+                      {level.source}
+                    </Txt>
+                    <Txt variant="hero" numberOfLines={1} adjustsFontSizeToFit testID="home-rating">
+                      {level.rating}
+                    </Txt>
+                    <Txt variant="heading">
+                      {goal - level.rating} to go to {goal}
+                    </Txt>
+                    {streak > 1 && (
+                      <Txt variant="small" color={theme.textDim}>
+                        {streak} days in a row
+                      </Txt>
+                    )}
+                  </>
+                ) : (
+                  <Txt variant="headline">Let’s raise your rating</Txt>
+                )}
+              </View>
+              <View style={styles.rocket}>
+                <Rocket size={ROCKET} />
+              </View>
+            </View>
           </View>
-        ) : (
-          <View style={styles.card}>
-            <Text style={styles.title}>Your AI chess coach</Text>
-            <Text style={styles.body}>
-              Already play on Chess.com or Lichess? Link your account and the coach takes your level from your rating
-              and games, no test needed. New to online chess? Play {MIN_GAMES} quick games against the bot instead.
-            </Text>
-            <Button title="Link Chess.com or Lichess" onPress={() => router.push('/accounts')} />
-            <Button
-              title={placing ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})` : 'Find my level with the bot'}
-              variant="secondary"
-              onPress={() => router.push('/placement')}
-            />
-          </View>
-        )}
+        </View>
 
-        {level && next && (
-          <View style={styles.card} testID="home-next">
-            <Text style={styles.label}>
-              Next up · {CATEGORY_LABEL[next.category]}
-              {streak > 1 ? ` · ${streak}-day streak` : ''}
-            </Text>
-            <Text style={styles.cardTitle}>{next.title}</Text>
-            <Text style={styles.body}>{next.detail}</Text>
-            <Button title="Start" onPress={() => router.push(next.href as Href)} />
-            <Button title="See the whole plan" variant="secondary" onPress={() => router.push('/plan')} />
-          </View>
-        )}
-
-        {games.length > 0 && (
-          <View style={styles.card}>
-            {queue.remaining > 0 ? (
-              <Text style={styles.body} testID="home-analysis">
-                Analysing your games: {queue.finished} of {queue.finished + queue.remaining} done.
-              </Text>
-            ) : topLeak ? (
-              <Text style={styles.body} testID="home-analysis">
-                Biggest leak across {profile!.games} games: {LEAK_INFO[topLeak.key].title.toLowerCase()} (
-                {Math.round(topLeak.share * 100)}% of the ground you give away).
-              </Text>
-            ) : (
-              <Text style={styles.body}>Your games are imported. Analyse them to see what to work on.</Text>
-            )}
-            {queue.remaining === 0 && (
-              <AnalyseButtons
-                games={games}
-                unanalysed={unanalysed}
-                started={analyses.size > 0}
-                variant={profile ? 'secondary' : 'primary'}
+        <View style={styles.column}>
+          {main === 'link' && (
+            <Card style={styles.mission}>
+              <Txt variant="label" color={theme.accent}>
+                Start here
+              </Txt>
+              <Txt variant="title">Link your account</Txt>
+              <Txt>I’ll take your level from your rating and learn from your real games.</Txt>
+              <Button title="Link Chess.com or Lichess" onPress={go('/accounts')} />
+              <Button
+                title={placing ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})` : `New here? Play ${MIN_GAMES} quick games`}
+                variant="quiet"
+                onPress={go('/placement')}
               />
-            )}
-            {profile && <Button title="See your insights" variant="secondary" onPress={() => router.push('/insights')} />}
+            </Card>
+          )}
+          {main === 'analyse' && (
+            <Card style={styles.mission} testID="home-analyse">
+              <Txt variant="label" color={theme.accent}>
+                Start here
+              </Txt>
+              <Txt variant="title">Let me study your games</Txt>
+              <Txt>I’ll find the mistakes that cost you most, then build your training around them.</Txt>
+              <AnalyseButtons games={games} unanalysed={unanalysed} started={analyses.size > 0} />
+            </Card>
+          )}
+          {main === 'next' && next && (
+            <Card style={styles.mission} testID="home-next">
+              <Txt variant="label" color={theme.accent}>
+                Today’s mission · {CATEGORY_LABEL[next.category]}
+              </Txt>
+              <Txt variant="title">{next.title}</Txt>
+              <Txt>{next.detail}</Txt>
+              <Button title="Start" onPress={go(next.href as Href)} />
+            </Card>
+          )}
+
+          {analysing && (
+            <Card>
+              <Txt testID="home-analysis">
+                Studying your games: {queue.finished} of {queue.finished + queue.remaining} done
+              </Txt>
+              <Meter value={queue.finished / (queue.finished + queue.remaining)} />
+            </Card>
+          )}
+
+          <View style={styles.tiles}>
+            <FeatureTile
+              icon="replay"
+              title="Review a game"
+              detail={lastLoss ? 'Fix your last loss' : games.length > 0 ? 'Pick one of yours' : 'Bring in your games'}
+              color={theme.feature.review}
+              onPress={go(lastLoss ? `/game/${lastLoss.id}` : games.length > 0 ? '/games' : '/accounts')}
+              testID="home-review"
+            />
+            <FeatureTile icon="lesson" title="Lessons" detail="From your mistakes" color={theme.feature.lessons} onPress={go('/train/lessons')} />
+            <FeatureTile icon="puzzle" title="Puzzles" detail="Fresh, at your level" color={theme.feature.puzzles} onPress={go('/train/puzzles')} />
+            <FeatureTile icon="opening" title="Openings" detail="Start games strong" color={theme.feature.openings} onPress={go('/train/openings')} />
+            <FeatureTile icon="endgame" title="Endgames" detail="Finish what you win" color={theme.feature.endgames} onPress={go('/train/endgames')} />
+            <FeatureTile icon="play" title="Play the bot" detail="Any level or speed" color={theme.feature.play} onPress={go('/play')} />
           </View>
-        )}
-
-        <Text style={styles.heading}>Train</Text>
-        <View style={styles.grid}>
-          <Tile title="Blunder lessons" detail="Learn from your own mistakes" href="/train/lessons" />
-          <Tile title="Puzzles" detail="Fresh, by theme" href="/train/puzzles" />
-          <Tile title="Openings" detail="Learn and review lines" href="/train/openings" />
-          <Tile title="Endgames" detail="Play them out" href="/train/endgames" />
         </View>
-
-        <Text style={styles.heading}>Play and review</Text>
-        <View style={styles.grid}>
-          <Tile title="Play the bot" detail="Any level, any time control" href="/play" />
-          <Tile title="Your games" detail={games.length > 0 ? `${games.length} imported` : 'Import to review'} href={games.length > 0 ? '/games' : '/accounts'} />
-          <Tile title="Study plan" detail="Your week, by priority" href="/plan" />
-          <Tile title="Insights" detail="Where you lose ground" href="/insights" />
-        </View>
-
-        <View style={styles.grid}>
-          <Tile
-            title="Accounts"
-            detail={accounts.length > 0 ? accounts.map((a) => a.username).join(', ') : 'Chess.com and Lichess'}
-            href="/accounts"
-          />
-          <Tile title="Settings" detail={session ? 'Signed in' : configured ? 'Not signed in' : 'Guest mode'} href="/settings" />
-        </View>
-        {level && !fromAccount(level) && (
-          <Button
-            title={placement && isRated(placement) ? 'Review your placement' : 'Play placement games'}
-            variant="secondary"
-            onPress={() => router.push('/placement')}
-          />
-        )}
-      </View>
-    </ScrollView>
+      </ScrollView>
+      {/* Keeps scrolled content out from behind the clock and camera. */}
+      {scrolled && <View style={[styles.statusBar, { height: insets.top }]} />}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 16 },
-  column: { width: '100%', maxWidth: 560, gap: 12, marginTop: 8 },
-  title: { color: theme.text, fontSize: 28, fontWeight: '800' },
-  heading: { color: theme.text, fontSize: 18, fontWeight: '800', marginTop: 8 },
-  body: { color: theme.text, fontSize: 15, lineHeight: 22 },
-  dim: { color: theme.textDim, fontSize: 13 },
-  label: { color: theme.accent, fontSize: 13, fontWeight: '800', textTransform: 'uppercase' },
-  card: { backgroundColor: theme.panel, borderRadius: 12, padding: 16, gap: 10 },
-  cardTitle: { color: theme.text, fontSize: 19, fontWeight: '800' },
-  rating: { color: theme.text, fontSize: 48, fontWeight: '800', lineHeight: 52 },
-  goal: { color: theme.text, fontSize: 16, fontWeight: '700' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { backgroundColor: theme.panel, borderRadius: 12, padding: 14, gap: 3, flexGrow: 1, flexBasis: '45%' },
-  tileTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  screen: { flex: 1, backgroundColor: theme.bg },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: theme.sky.top },
+  hero: { width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center', paddingHorizontal: space.lg },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stage: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: space.lg },
+  fill: { flex: 1, paddingTop: space.xl },
+  rocket: { width: '38%', alignItems: 'center' },
+  column: { width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center', padding: space.lg, gap: space.lg, marginTop: -OVERLAP },
+  mission: { backgroundColor: theme.sky.card, borderWidth: 1, borderColor: theme.sky.cardEdge },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
 });

@@ -313,6 +313,10 @@ export function Chessboard({
   }, [pieces]);
 
   const active = playerColor !== undefined && !disabled && !chess.isGameOver();
+  // A piece you'd picked up is put down once you can't move, such as when the answer is shown.
+  useEffect(() => {
+    if (!active) setSelected(null);
+  }, [active]);
   const myTurn = active && chess.turn() === playerColor;
   const premoving = active && !myTurn && onPremove !== undefined;
   const targets = useMemo(
@@ -416,7 +420,7 @@ export function Chessboard({
                               width: sq,
                               height: sq,
                               borderRadius: sq,
-                              borderWidth: sq * 0.08,
+                              borderWidth: sq * 0.1,
                               borderColor: theme.board.hint,
                             }
                           : {

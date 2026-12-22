@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
-import { radius, theme } from '../lib/theme';
+import { radius, size, space, theme, type } from '../lib/theme';
 
 // Small pieces of the lesson screens: a step bar, a before/after chances bar
 // and a one-shot burst for finishing.
@@ -50,7 +50,7 @@ export function ChancesSwing({ before, after, beforeLabel, afterLabel }: { befor
 }
 
 const SPARKS = 18;
-const SPARK_COLORS = [theme.accent, theme.blunder, '#F0C15C'];
+const SPARK_COLORS = [theme.accent, theme.blunder, theme.lesson];
 
 /**
  * A single burst of sparks behind a finish card: the rocket pawn's exhaust,
@@ -115,13 +115,13 @@ export function Burst() {
 }
 
 const styles = StyleSheet.create({
-  steps: { flexDirection: 'row', gap: 4, width: '100%' },
-  step: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: theme.border },
-  track: { height: 8, borderRadius: radius.pill, backgroundColor: theme.border, overflow: 'hidden' },
+  steps: { flexDirection: 'row', gap: space.xs, width: '100%' },
+  step: { flex: 1, height: size.bar, borderRadius: radius.pill, backgroundColor: theme.border },
+  track: { height: size.bar, borderRadius: radius.pill, backgroundColor: theme.border, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
-  swing: { gap: 6 },
-  swingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  swingLabel: { color: theme.textDim, fontSize: 13, width: 92 },
-  swingValue: { color: theme.text, fontSize: 13, fontWeight: '700', width: 40, textAlign: 'right' },
+  swing: { gap: space.sm },
+  swingRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  swingLabel: { ...type.small, color: theme.textDim, width: 92 },
+  swingValue: { ...type.small, color: theme.text, fontWeight: '700', width: 40, textAlign: 'right' },
   burst: { position: 'absolute', top: 40, left: 0, right: 0, alignItems: 'center', height: 0 },
 });
