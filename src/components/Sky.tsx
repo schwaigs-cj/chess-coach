@@ -30,9 +30,11 @@ type Props = {
   glow?: string;
   /** How strongly the board shows. Lower it where text sits on top. */
   floor?: number;
+  /** Share of the width, from the left, with no stars, so none land on the words there. */
+  clear?: number;
 };
 
-export function Sky({ width, height, horizon = 0.62, glowX = 0.5, glowY = 0.4, glow = theme.accent, floor = 1 }: Props) {
+export function Sky({ width, height, horizon = 0.62, glowX = 0.5, glowY = 0.4, glow = theme.accent, floor = 1, clear = 0 }: Props) {
   const id = useSvgId();
   const line = height * horizon;
   const point = (column: number, depth: number) =>
@@ -67,7 +69,7 @@ export function Sky({ width, height, horizon = 0.62, glowX = 0.5, glowY = 0.4, g
         </LinearGradient>
       </Defs>
       <Rect width={width} height={height} fill={`url(#${id}-sky)`} />
-      {STARS.map((s) => (
+      {STARS.filter((s) => s.x >= clear).map((s) => (
         <Circle key={s.x} cx={s.x * width} cy={s.y * line} r={s.r} fill={theme.sky.star} opacity={s.opacity} />
       ))}
       <Ellipse cx={width * glowX} cy={height * glowY} rx={width * 0.62} ry={height * 0.42} fill={`url(#${id}-glow)`} />

@@ -25,7 +25,7 @@ export default function Menu() {
 
   return (
     <View style={styles.screen}>
-      <Sky width={width} height={height} horizon={0.8} glowX={0.2} glowY={0.12} floor={0.6} />
+      <Sky width={width} height={height} horizon={0.8} glowX={0.2} glowY={0.12} floor={0.6} clear={0.6} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.xl }]}>
         <View style={styles.column}>
           <View style={styles.top}>

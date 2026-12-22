@@ -29,6 +29,7 @@ const MILESTONE = 100;
 export default function Home() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const [scrolled, setScrolled] = useState(false);
   const { loading, games, analyses, accounts, placement, profile, level, queue, plan, streak } = usePlan();
   const [seen, setSeen] = useState<boolean | null>(null);
   useEffect(() => {
@@ -52,9 +53,13 @@ export default function Home() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom }}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
+        onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > space.sm)}
+        scrollEventThrottle={16}
+      >
         <View style={{ height: HERO + insets.top }}>
-          <Sky width={width} height={HERO + insets.top} horizon={0.66} glowX={0.74} glowY={0.42} />
+          <Sky width={width} height={HERO + insets.top} horizon={0.66} glowX={0.74} glowY={0.42} clear={0.5} />
           <View style={[styles.hero, { paddingTop: insets.top + space.sm }]}>
             <View style={styles.top}>
               <Logo />
@@ -154,7 +159,7 @@ export default function Home() {
         </View>
       </ScrollView>
       {/* Keeps scrolled content out from behind the clock and camera. */}
-      <View style={[styles.statusBar, { height: insets.top }]} />
+      {scrolled && <View style={[styles.statusBar, { height: insets.top }]} />}
     </View>
   );
 }

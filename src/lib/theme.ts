@@ -58,11 +58,11 @@ export const theme = {
   board: {
     light: '#D9E8E1',
     dark: '#4F8F82',
-    selected: 'rgba(240, 193, 92, 0.75)',
+    selected: 'rgba(46, 211, 176, 0.8)',
     lastMove: 'rgba(240, 193, 92, 0.6)',
     premove: 'rgba(214, 79, 62, 0.75)',
     check: 'rgba(224, 64, 48, 0.7)',
-    hint: 'rgba(12, 38, 32, 0.4)',
+    hint: 'rgba(12, 38, 32, 0.55)',
   },
 } as const;
 
