@@ -1,5 +1,5 @@
 import { Chess, type Color, type PieceSymbol } from 'chess.js';
-import { applyUci, describeGain, materialWonBy, PIECE_NAME, VALUE } from '../analysis/tactics';
+import { applyUci, describeSwing, materialWonBy, PIECE_NAME } from '../analysis/tactics';
 import { sayMove } from '../coach/plain';
 
 // What a puzzle says after each try, in the review coach's words: one idea,
@@ -7,14 +7,6 @@ import { sayMove } from '../coach/plain';
 // what a move takes, whether it checks, mates or forks, what the whole line
 // wins, and whether a wrong move leaves a piece to be taken for free. Where
 // none of those apply, the text says so plainly instead of guessing.
-
-/** Material for one side in pawns, kings left out. */
-function material(fen: string, color: Color) {
-  let total = 0;
-  for (const row of new Chess(fen).board())
-    for (const sq of row) if (sq && sq.color === color && sq.type !== 'k') total += VALUE[sq.type];
-  return total;
-}
 
 /** A right move partway through a longer puzzle. */
 export function explainStep(fen: string, uci: string): string {
@@ -35,10 +27,8 @@ export function explainSolution(fen: string, line: string[]): string {
   }
   const first = line.length > 0 ? sayMove(fen, line[0]) : null;
   if (line.length === 1) return first ?? 'This is the strongest move here.';
-  const opponent: Color = solver === 'w' ? 'b' : 'w';
-  const net =
-    material(chess.fen(), solver) - material(fen, solver) - (material(chess.fen(), opponent) - material(fen, opponent));
-  const end = chess.isCheckmate() ? 'It ends in checkmate.' : net > 0 ? `In the end you win ${describeGain(net)}.` : null;
+  const won = describeSwing(fen, chess.fen(), solver);
+  const end = chess.isCheckmate() ? 'It ends in checkmate.' : won ? `In the end you win ${won}.` : null;
   return [first, end].filter(Boolean).join(' ') || 'This is the strongest move here.';
 }
 

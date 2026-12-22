@@ -305,6 +305,8 @@ export function reasonsFor(fen: string, uci: string, mine = true): Reason[] {
     const opened = after
       .attackers(p.square, me)
       .find((sq) => sq !== to && !before.attackers(p.square, me).includes(sq) && (captureNet(again, sq, p.square) ?? 0) >= WORTH_WINNING);
+    // A check stops them defending anything for a move, so other pieces look free to take when they aren't.
+    if (givesCheck && !opened) continue;
     add(
       'threat',
       opened

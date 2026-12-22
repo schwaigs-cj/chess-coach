@@ -122,11 +122,14 @@ export function betterStepLine(steps: LineStep[], index: number, done: boolean, 
   return { text, speech: toSpeech(text), tone: step.color === mover ? 'praise' : 'neutral' };
 }
 
-/** Whether the side to move has a capture that wins something. */
-export function hasCapture(fen: string) {
+/** The most the side to move can win with one capture, in pawns. */
+export function bestCapture(fen: string) {
   const chess = new Chess(fen);
-  return chess.moves({ verbose: true }).some((m) => m.captured && gainOn(chess, m.to) > 0);
+  return Math.max(0, ...chess.moves({ verbose: true }).map((m) => (m.captured ? gainOn(chess, m.to) : 0)));
 }
+
+/** Whether the side to move has a capture that wins something. */
+const hasCapture = (fen: string) => bestCapture(fen) > 0;
 
 /** One coach sentence for a step of the line, from the player's point of view. */
 export function stepLine(step: LineStep, userColor: Color, index: number, total: number, winAfter: number): CoachLine {

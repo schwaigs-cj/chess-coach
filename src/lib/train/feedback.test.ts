@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeGain } from '../analysis/tactics';
+import { describeGain, describeSwing } from '../analysis/tactics';
 import { explainSolution, explainStep, explainWrong, hintFor } from './feedback';
 
 describe('puzzle feedback', () => {
@@ -42,5 +42,11 @@ expect(explainSolution(fen, ['d1d8', 'e8d8'])).not.toMatch(/\bwin/);
 
   it('says what a right move does partway through a puzzle', () => {
     expect(explainStep('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5c7')).toBe('Your knight attacks their king and rook on a8 at the same time.');
+  });
+
+  it('names what was given up as well as what was won', () => {
+    expect(describeSwing('4k3/8/8/8/8/8/8/4KN2 w - - 0 1', '4k3/8/8/8/8/8/8/4K3 w - - 0 1', 'b')).toBe('a knight');
+    expect(describeSwing('r3k3/8/1N6/8/8/8/8/4K3 w - - 0 1', '4k3/8/8/8/8/8/8/4K3 w - - 0 1', 'w')).toBe('a rook for a knight');
+    expect(describeSwing('4k3/8/8/8/8/8/8/4K3 w - - 0 1', '4k3/8/8/8/8/8/8/4K3 w - - 0 1', 'w')).toBeNull();
   });
 });

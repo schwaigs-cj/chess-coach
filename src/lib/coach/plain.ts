@@ -1,7 +1,7 @@
 import { reasonsFor, topReasons, type Reason, type ReasonKind } from '../analysis/reasons';
-import { applyUci, describeGain, isFork, materialWonBy, PIECE_NAME } from '../analysis/tactics';
+import { applyUci, attacksFrom, describeSwing, isFork, materialWonBy, PIECE_NAME, VALUE } from '../analysis/tactics';
 import { exchangeOf, type Exchange, type Lesson, type Unit } from '../lessons/lesson';
-import { balance, hasCapture, type LineStep } from './line';
+import { balance, bestCapture, type LineStep } from './line';
 
 // The coach's words for a key moment, written for a 400-rated player: one idea
 // per message, pieces by name, no percentages. The facts all come from the
@@ -112,7 +112,7 @@ const LESSON: Record<Unit, string> = {
   'allowed-fork': 'Watch for one move that attacks two of your pieces.',
   'missed-fork': 'Look for one move that attacks two things at once.',
   tactic: 'Look at every check and capture before you move.',
-  positional: 'When there’s nothing to take, improve the piece doing the least.',
+  positional: 'Before you move, ask what your opponent will do next.',
 };
 
 const MISSED: Partial<Record<Unit, string>> = {
@@ -120,6 +120,36 @@ const MISSED: Partial<Record<Unit, string>> = {
   'missed-capture': 'You could have won something here. This move let that go.',
   'missed-fork': 'You could have attacked two things at once. This move let that go.',
 };
+
+/** The reply that forks the player, from the pieces it attacks. Said even when the pieces were already under attack. */
+function sayFork(l: Lesson): string | null {
+  const played = l.punish && applyUci(l.fenAfterPlayed, l.punish.uci);
+  if (!played || !isFork(l.fenAfterPlayed, l.punish!.uci)) return null;
+  const { chess, move } = played;
+  const own = VALUE[move.promotion ?? move.piece];
+  const hit = attacksFrom(chess, move.to)
+    .map((sq) => chess.get(sq))
+    .filter((p) => p?.color === l.color && p.type !== 'p')
+    .sort((a, b) => VALUE[b!.type] - VALUE[a!.type])
+    .map((p) => PIECE_NAME[p!.type]);
+  if (hit.length < 2 || own >= VALUE.k) return null;
+  const [first, second] = hit;
+  return `their ${PIECE_NAME[move.piece]} attacks your ${first === second ? `two ${first}s` : `${first} and ${second}`} at the same time`;
+}
+
+/**
+ * What the moment is really about. The analysis files small losses under
+ * "positional", so when the board shows something was taken, or could have
+ * been, the lesson follows the board.
+ */
+function topicOf(l: Lesson): Unit {
+  if (l.unit !== 'positional' && l.unit !== 'tactic') return l.unit;
+  const hurt = l.punish ? damage(l.fenAfterPlayed, l.punish.uci) : null;
+  if (hurt?.includes('at the same time')) return 'allowed-fork';
+  if (hurt && / (wins|takes) /.test(hurt)) return 'hung-piece';
+  if (!hurt && reasonsFor(l.fen, l.best.uci).some((r) => r.kind === 'win' && r.does.startsWith('wins'))) return 'missed-capture';
+  return l.unit;
+}
 
 /** Whether the reply that punished the game move is harmless after the better one. */
 function threatGone(l: Lesson): boolean {
@@ -132,8 +162,8 @@ function threatGone(l: Lesson): boolean {
   return l.unit === 'allowed-fork' ? !isFork(after, l.punish.uci) : materialWonBy(after, l.punish.uci) < 2;
 }
 
-function sayAllowed(l: Lesson): { text: string; needsLine: boolean } {
-  const missed = MISSED[l.unit];
+function sayAllowed(l: Lesson, topic: Unit): { text: string; needsLine: boolean } {
+  const missed = MISSED[topic];
   if (missed) return { text: missed, needsLine: false };
   const hurt = l.punish ? damage(l.fenAfterPlayed, l.punish.uci) : null;
   if (hurt?.endsWith('gives checkmate')) return { text: `Now ${hurt}.`, needsLine: false };
@@ -143,39 +173,46 @@ function sayAllowed(l: Lesson): { text: string; needsLine: boolean } {
     return trade.net < 0
       ? { text: `${sayTrade(trade)}. That costs you more than you won.`, needsLine: false }
       : { text: 'The trade was even, but it left you with a harder game.', needsLine: true };
-  if (hurt) return { text: `Now ${hurt}.`, needsLine: false };
-  return { text: 'You didn’t lose anything right away, but it made the game harder for you.', needsLine: true };
+  const fork = topic === 'allowed-fork' && !hurt?.includes('at the same time') ? sayFork(l) : null;
+  if (fork ?? hurt) return { text: `Now ${fork ?? hurt}.`, needsLine: false };
+  // Nothing simple to point at. Say only what the drop in chances proves until the next moves are played out.
+  return { text: 'This move made the game harder for you.', needsLine: true };
 }
 
 export function momentCopy(l: Lesson): MomentCopy {
   const piece = applyUci(l.fen, l.best.uci)?.move.piece ?? 'p';
-  const allowed = sayAllowed(l);
+  const topic = topicOf(l);
+  const allowed = sayAllowed(l, topic);
   let better = sayMove(l.fen, l.best.uci);
   if (l.unit === 'missed-mate' && !better?.endsWith('checkmate.'))
     better = `Your ${PIECE_NAME[piece]} starts a forced checkmate.`;
   else if (threatGone(l)) better = `${better ?? 'This keeps your pieces safe.'} Their threat is gone.`;
-  const traded = !MISSED[l.unit] && exchangeOf(l.fen, l.played.uci, l.punish?.uci);
+  const traded = !MISSED[topic] && exchangeOf(l.fen, l.played.uci, l.punish?.uci);
   return {
     ask: `You played ${l.played.san} here. Can you find something better?`,
-    hints: [HINT[l.unit], `Try your ${PIECE_NAME[piece]}. It’s lit up on the board.`],
+    hints: [HINT[MISSED[topic] ? topic : l.unit], `Try your ${PIECE_NAME[piece]}. It’s lit up on the board.`],
     better: better ?? 'This keeps your position strong. Its point takes a few moves to show.',
-    allowedLabel: MISSED[l.unit] ? 'What you missed' : 'What your move allowed',
+    allowedLabel: MISSED[topic] ? 'What you missed' : 'What your move allowed',
     allowed: allowed.text,
     needsLine: allowed.needsLine,
-    lesson: traded && l.unit !== 'allowed-mate' ? 'Before you trade, check who it helps.' : LESSON[l.unit],
+    lesson: traded && l.unit !== 'allowed-mate' ? 'Before you trade, check who it helps.' : LESSON[topic],
   };
 }
 
 /**
  * What the next few engine moves cost the player, when they show something the
  * first reply didn't: checkmate, or material lost once the captures stop.
- * Null when the line shows neither, so the general wording stays.
+ * A capture still to come at the end of the line is counted, so half a trade
+ * isn't called a loss. Null when the line shows neither.
  */
 export function sayLine(l: Lesson, steps: LineStep[]): string | null {
   const last = steps[steps.length - 1];
   if (!last) return null;
   if (last.mate && last.color !== l.color) return 'A few moves later, they have checkmate.';
-  if (hasCapture(last.fenAfter)) return null;
+  const mine = last.color !== l.color;
+  const pending = bestCapture(last.fenAfter);
   const lost = balance(l.fen, l.color) - balance(last.fenAfter, l.color);
-  return lost > 0 ? `A few moves later, you’ve lost ${describeGain(lost)}.` : null;
+  if (lost - (mine ? pending : 0) > 0)
+    return `A few moves later, you’ve lost ${describeSwing(l.fen, last.fenAfter, l.color === 'w' ? 'b' : 'w')}.`;
+  return !mine && lost + pending > 0 ? 'A few moves later, they can take something of yours.' : null;
 }

@@ -167,3 +167,21 @@ export function describeGain(pawns: number): string {
   }
   return `${pawns} pawns`;
 }
+
+const COUNT = ['', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const listed = (types: [PieceSymbol, number][]) =>
+  types.map(([type, n]) => `${COUNT[n]} ${PIECE_NAME[type]}${n > 1 ? 's' : ''}`).join(' and ');
+
+/**
+ * What a side came out ahead by between two positions, naming the pieces:
+ * "a bishop", "a rook for a knight". Null when it didn't come out ahead.
+ */
+export function describeSwing(before: string, after: string, color: Color): string | null {
+  const count = (fen: string, type: PieceSymbol) =>
+    new Chess(fen).board().flat().reduce((n, p) => n + (p?.type === type ? (p.color === color ? 1 : -1) : 0), 0);
+  const swings = (['q', 'r', 'b', 'n', 'p'] as const).map((type): [PieceSymbol, number] => [type, count(after, type) - count(before, type)]);
+  if (swings.reduce((sum, [type, n]) => sum + n * VALUE[type], 0) <= 0) return null;
+  const won = swings.filter(([, n]) => n > 0);
+  const given = swings.filter(([, n]) => n < 0).map(([type, n]): [PieceSymbol, number] => [type, -n]);
+  return given.length ? `${listed(won)} for ${listed(given)}` : listed(won);
+}

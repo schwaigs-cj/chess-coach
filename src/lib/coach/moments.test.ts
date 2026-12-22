@@ -92,7 +92,8 @@ describe('coach copy for a key moment', () => {
   it('gives a real reason for a quiet better move', () => {
     const copy = momentCopy(CASES.positional);
     expect(copy.better).not.toContain('Its point takes a few moves');
-    expect(copy.allowed).toContain('didn’t lose anything right away');
+    expect(copy.allowed).toBe('This move made the game harder for you.');
+    expect(copy.needsLine).toBe(true);
   });
 
   it.each(Object.entries(CASES))('keeps every message plain and short: %s', (_, lesson) => {
@@ -105,6 +106,66 @@ describe('coach copy for a key moment', () => {
     // The hints mustn't give the square away, and only the question uses notation.
     expect(hints.join(' ')).not.toContain(lesson.best.san);
     for (const text of [...hints, better, allowed, rule]) expect(text).not.toMatch(/\b[KQRBN]x?[a-h][1-8]/);
+  });
+});
+
+describe('coach copy that has to match the board', () => {
+  // 6…Bg4 looks defended, but Nxf6+ takes the defender with check and the bishop falls.
+  const bishop = lessonAt(
+    fixture('b', ['e4', 'e5', 'Nc3', 'Nf6', 'Bc4', 'Bc5', 'd3', 'd6', 'Nd5', 'Bg4', 'Nxf6+', 'Qxf6', 'Qxg4'], {
+      9: { cls: 'mistake', winBefore: 50, winAfter: 20, motif: 'positional', bestUci: 'f6d5', bestSan: 'Nxd5', evalAfter: { best: 'd5f6' } },
+    }),
+    9,
+  );
+  const line = (moves: string[]) => {
+    const chess = new Chess(bishop.fenAfterPlayed);
+    return moves.map((san) => {
+      const m = chess.move(san);
+      return { san, from: m.from, to: m.to, color: m.color, fenAfter: chess.fen(), captured: m.captured, check: chess.isCheck(), mate: chess.isCheckmate() };
+    });
+  };
+
+  it('never says nothing was lost before the line has been played out', () => {
+    expect(momentCopy(bishop).allowed).not.toMatch(/didn’t lose/);
+  });
+
+  it('finds the piece lost over a few moves, even with a pawn still there to take', () => {
+    expect(sayLine(bishop, line(['Nxf6+', 'Qxf6', 'Qxg4']))).toBe('A few moves later, you’ve lost a bishop.');
+  });
+
+  it('counts a capture still to come when the line stops half way', () => {
+    expect(sayLine(bishop, line(['Nxf6+', 'Qxf6']))).toBe('A few moves later, they can take something of yours.');
+    // Black is about to take back, so nothing is lost yet.
+    expect(sayLine(bishop, line(['Nxf6+']))).toBeNull();
+  });
+
+  it('names both pieces when the lesson is about a fork', () => {
+    // The rook already eyed the queen, so only the knight is newly attacked. The coach still names both.
+    const after = 'r3k2r/ppp2ppp/3q1n2/6B1/4P3/5N2/PPP2PPP/3RK3 w kq - 0 1';
+    const fork = { ...bishop, unit: 'allowed-fork', fenAfterPlayed: after, punish: { uci: 'e4e5', san: 'e5' } } as Lesson;
+    expect(momentCopy(fork).allowed).toBe('Now their pawn attacks your queen and knight at the same time.');
+  });
+
+  it('teaches about taking when a pawn was simply taken', () => {
+    const f = fixture('w', ['e4', 'e5', 'd4', 'Nc6', 'a3', 'exd4'], {
+      4: { cls: 'mistake', winBefore: 60, winAfter: 45, motif: 'positional', bestUci: 'd4d5', bestSan: 'd5', evalAfter: { best: 'e5d4' } },
+    });
+    const copy = momentCopy(lessonAt(f, 4));
+    expect(copy.allowed + copy.lesson).not.toContain('nothing to take');
+  });
+
+  it('teaches about taking when the better move wins a pawn', () => {
+    const f = fixture('w', ['e4', 'e5', 'Nf3', 'a6', 'h3', 'a5'], {
+      4: { cls: 'mistake', winBefore: 65, winAfter: 50, motif: 'positional', bestUci: 'f3e5', bestSan: 'Nxe5', evalAfter: { best: 'b8c6' } },
+    });
+    const copy = momentCopy(lessonAt(f, 4));
+    expect(copy.allowedLabel).toBe('What you missed');
+    expect(copy.lesson).toBe('Look for pieces you can take before anything else.');
+  });
+
+  it('doesn’t credit a check with a threat that only exists while the king is in check', () => {
+    // The bishop defends b2 throughout; h7+ is a check and nothing more.
+    expect(sayMove('6k1/8/5b1P/8/8/8/1r6/1R4K1 w - - 0 1', 'h6h7')).not.toContain('threatens');
   });
 });
 
