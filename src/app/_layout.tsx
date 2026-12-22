@@ -15,6 +15,8 @@ export default function RootLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: theme.panel },
           headerTintColor: theme.text,
+          headerUserInterfaceStyle: 'dark',
+          headerBackButtonDisplayMode: 'minimal',
           headerRight: () => <HomeButton />,
           contentStyle: { backgroundColor: theme.bg },
         }}

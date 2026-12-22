@@ -12,15 +12,18 @@ export function FeatureTile({ icon, title, detail, color, onPress, testID }: Pro
   const id = useId().replace(/[^\w-]/g, '');
   return (
     <Pressable onPress={onPress} accessibilityRole="button" testID={testID} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={color} stopOpacity={0.42} />
-            <Stop offset="1" stopColor={color} stopOpacity={0.05} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
+      {/* Its own box: inside a padded one, iOS measures 100% without the padding. */}
+      <View style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={color} stopOpacity={0.42} />
+              <Stop offset="1" stopColor={color} stopOpacity={0.05} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#${id})`} />
+        </Svg>
+      </View>
       <View style={styles.art}>
         <Icon name={icon} color={color} size={size.tileArt} />
       </View>

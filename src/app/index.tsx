@@ -51,112 +51,117 @@ export default function Home() {
   const main = !level ? 'link' : !profile && unanalysed > 0 && !analysing && analysisAvailable ? 'analyse' : next ? 'next' : null;
 
   return (
-    <ScrollView style={styles.screen}>
-      <View style={{ height: HERO + insets.top }}>
-        <Sky width={width} height={HERO + insets.top} horizon={0.66} glowX={0.74} glowY={0.42} />
-        <View style={[styles.hero, { paddingTop: insets.top + space.sm }]}>
-          <View style={styles.top}>
-            <Logo />
-            <IconButton icon="menu" label="Menu" onPress={go('/menu')} testID="home-menu" />
-          </View>
-          <View style={styles.stage}>
-            <View style={styles.fill}>
-              {level && goal ? (
-                <>
-                  <Txt variant="label" color={theme.accent}>
-                    {level.source}
-                  </Txt>
-                  <Txt variant="hero" numberOfLines={1} adjustsFontSizeToFit testID="home-rating">
-                    {level.rating}
-                  </Txt>
-                  <Txt variant="heading">
-                    {goal - level.rating} to go to {goal}
-                  </Txt>
-                  {streak > 1 && (
-                    <Txt variant="small" color={theme.textDim}>
-                      {streak} days in a row
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom }}>
+        <View style={{ height: HERO + insets.top }}>
+          <Sky width={width} height={HERO + insets.top} horizon={0.66} glowX={0.74} glowY={0.42} />
+          <View style={[styles.hero, { paddingTop: insets.top + space.sm }]}>
+            <View style={styles.top}>
+              <Logo />
+              <IconButton icon="menu" label="Menu" onPress={go('/menu')} testID="home-menu" />
+            </View>
+            <View style={styles.stage}>
+              <View style={styles.fill}>
+                {level && goal ? (
+                  <>
+                    <Txt variant="label" color={theme.accent}>
+                      {level.source}
                     </Txt>
-                  )}
-                </>
-              ) : (
-                <Txt variant="headline">Let’s raise your rating</Txt>
-              )}
-            </View>
-            <View style={styles.rocket}>
-              <Rocket size={ROCKET} />
+                    <Txt variant="hero" numberOfLines={1} adjustsFontSizeToFit testID="home-rating">
+                      {level.rating}
+                    </Txt>
+                    <Txt variant="heading">
+                      {goal - level.rating} to go to {goal}
+                    </Txt>
+                    {streak > 1 && (
+                      <Txt variant="small" color={theme.textDim}>
+                        {streak} days in a row
+                      </Txt>
+                    )}
+                  </>
+                ) : (
+                  <Txt variant="headline">Let’s raise your rating</Txt>
+                )}
+              </View>
+              <View style={styles.rocket}>
+                <Rocket size={ROCKET} />
+              </View>
             </View>
           </View>
         </View>
-      </View>
 
-      <View style={styles.column}>
-        {main === 'link' && (
-          <Card style={styles.mission}>
-            <Txt variant="label" color={theme.accent}>
-              Start here
-            </Txt>
-            <Txt variant="title">Link your account</Txt>
-            <Txt>I’ll take your level from your rating and learn from your real games.</Txt>
-            <Button title="Link Chess.com or Lichess" onPress={go('/accounts')} />
-            <Button
-              title={placing ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})` : `New here? Play ${MIN_GAMES} quick games`}
-              variant="quiet"
-              onPress={go('/placement')}
+        <View style={styles.column}>
+          {main === 'link' && (
+            <Card style={styles.mission}>
+              <Txt variant="label" color={theme.accent}>
+                Start here
+              </Txt>
+              <Txt variant="title">Link your account</Txt>
+              <Txt>I’ll take your level from your rating and learn from your real games.</Txt>
+              <Button title="Link Chess.com or Lichess" onPress={go('/accounts')} />
+              <Button
+                title={placing ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})` : `New here? Play ${MIN_GAMES} quick games`}
+                variant="quiet"
+                onPress={go('/placement')}
+              />
+            </Card>
+          )}
+          {main === 'analyse' && (
+            <Card style={styles.mission} testID="home-analyse">
+              <Txt variant="label" color={theme.accent}>
+                Start here
+              </Txt>
+              <Txt variant="title">Let me study your games</Txt>
+              <Txt>I’ll find the mistakes that cost you most, then build your training around them.</Txt>
+              <AnalyseButtons games={games} unanalysed={unanalysed} started={analyses.size > 0} />
+            </Card>
+          )}
+          {main === 'next' && next && (
+            <Card style={styles.mission} testID="home-next">
+              <Txt variant="label" color={theme.accent}>
+                Today’s mission · {CATEGORY_LABEL[next.category]}
+              </Txt>
+              <Txt variant="title">{next.title}</Txt>
+              <Txt>{next.detail}</Txt>
+              <Button title="Start" onPress={go(next.href as Href)} />
+            </Card>
+          )}
+
+          {analysing && (
+            <Card>
+              <Txt testID="home-analysis">
+                Studying your games: {queue.finished} of {queue.finished + queue.remaining} done
+              </Txt>
+              <Meter value={queue.finished / (queue.finished + queue.remaining)} />
+            </Card>
+          )}
+
+          <View style={styles.tiles}>
+            <FeatureTile
+              icon="replay"
+              title="Review a game"
+              detail={lastLoss ? 'Fix your last loss' : games.length > 0 ? 'Pick one of yours' : 'Bring in your games'}
+              color={theme.feature.review}
+              onPress={go(lastLoss ? `/game/${lastLoss.id}` : games.length > 0 ? '/games' : '/accounts')}
+              testID="home-review"
             />
-          </Card>
-        )}
-        {main === 'analyse' && (
-          <Card style={styles.mission} testID="home-analyse">
-            <Txt variant="label" color={theme.accent}>
-              Start here
-            </Txt>
-            <Txt variant="title">Let me study your games</Txt>
-            <Txt>I’ll find the mistakes that cost you most, then build your training around them.</Txt>
-            <AnalyseButtons games={games} unanalysed={unanalysed} started={analyses.size > 0} />
-          </Card>
-        )}
-        {main === 'next' && next && (
-          <Card style={styles.mission} testID="home-next">
-            <Txt variant="label" color={theme.accent}>
-              Today’s mission · {CATEGORY_LABEL[next.category]}
-            </Txt>
-            <Txt variant="title">{next.title}</Txt>
-            <Txt>{next.detail}</Txt>
-            <Button title="Start" onPress={go(next.href as Href)} />
-          </Card>
-        )}
-
-        {analysing && (
-          <Card>
-            <Txt testID="home-analysis">
-              Studying your games: {queue.finished} of {queue.finished + queue.remaining} done
-            </Txt>
-            <Meter value={queue.finished / (queue.finished + queue.remaining)} />
-          </Card>
-        )}
-
-        <View style={styles.tiles}>
-          <FeatureTile
-            icon="replay"
-            title="Review a game"
-            detail={lastLoss ? 'Fix your last loss' : games.length > 0 ? 'Pick one of yours' : 'Bring in your games'}
-            color={theme.feature.review}
-            onPress={go(lastLoss ? `/game/${lastLoss.id}` : games.length > 0 ? '/games' : '/accounts')}
-            testID="home-review"
-          />
-          <FeatureTile icon="lesson" title="Lessons" detail="From your mistakes" color={theme.feature.lessons} onPress={go('/train/lessons')} />
-          <FeatureTile icon="puzzle" title="Puzzles" detail="Fresh, at your level" color={theme.feature.puzzles} onPress={go('/train/puzzles')} />
-          <FeatureTile icon="opening" title="Openings" detail="Start games strong" color={theme.feature.openings} onPress={go('/train/openings')} />
-          <FeatureTile icon="endgame" title="Endgames" detail="Finish what you win" color={theme.feature.endgames} onPress={go('/train/endgames')} />
-          <FeatureTile icon="play" title="Play the bot" detail="Any level or speed" color={theme.feature.play} onPress={go('/play')} />
+            <FeatureTile icon="lesson" title="Lessons" detail="From your mistakes" color={theme.feature.lessons} onPress={go('/train/lessons')} />
+            <FeatureTile icon="puzzle" title="Puzzles" detail="Fresh, at your level" color={theme.feature.puzzles} onPress={go('/train/puzzles')} />
+            <FeatureTile icon="opening" title="Openings" detail="Start games strong" color={theme.feature.openings} onPress={go('/train/openings')} />
+            <FeatureTile icon="endgame" title="Endgames" detail="Finish what you win" color={theme.feature.endgames} onPress={go('/train/endgames')} />
+            <FeatureTile icon="play" title="Play the bot" detail="Any level or speed" color={theme.feature.play} onPress={go('/play')} />
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+      {/* Keeps scrolled content out from behind the clock and camera. */}
+      <View style={[styles.statusBar, { height: insets.top }]} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: theme.sky.top },
   hero: { width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center', paddingHorizontal: space.lg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stage: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: space.lg },

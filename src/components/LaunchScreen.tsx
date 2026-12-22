@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { launchOver } from '../lib/launch';
 import { theme } from '../lib/theme';
 import { Mark } from './Logo';
 
@@ -24,7 +25,11 @@ export function LaunchScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    const finish = () => !cancelled && setDone(true);
+    const finish = () => {
+      if (cancelled) return;
+      setDone(true);
+      launchOver();
+    };
     AccessibilityInfo.isReduceMotionEnabled()
       .catch(() => false)
       .then((reduce) => {

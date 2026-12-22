@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { useLaunchOver } from '../lib/launch';
 import { useReduceMotion } from '../lib/useReduceMotion';
 import { Mark } from './Logo';
 import { Exhaust } from './Sky';
@@ -13,12 +14,13 @@ const NOZZLE = 0.64;
 /** The pawn in flight: it rises into place, then hovers on its exhaust. Still when Reduce Motion is on. */
 export function Rocket({ size }: { size: number }) {
   const reduce = useReduceMotion();
+  const ready = useLaunchOver();
   const [rise] = useState(() => new Animated.Value(0));
   const [hover] = useState(() => new Animated.Value(0));
   const [flicker] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    if (reduce === null) return;
+    if (reduce === null || !ready) return;
     if (reduce) {
       rise.setValue(1);
       return;
@@ -36,7 +38,7 @@ export function Rocket({ size }: { size: number }) {
     ]);
     run.start();
     return () => run.stop();
-  }, [reduce, rise, hover, flicker]);
+  }, [reduce, ready, rise, hover, flicker]);
 
   const lift = rise.interpolate({ inputRange: [0, 1], outputRange: [size * 0.9, 0] });
   const drift = hover.interpolate({ inputRange: [0, 1], outputRange: [0, -size * DRIFT] });

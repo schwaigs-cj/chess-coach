@@ -11,7 +11,7 @@ import { FIRST_WIN, TOUR, type TourStep } from '../components/tourSteps';
 import { Txt } from '../components/Txt';
 import { framesOf, markTourSeen } from '../lib/tour';
 import { useReduceMotion } from '../lib/useReduceMotion';
-import { radius, size, SHORT_SCREEN, space, theme } from '../lib/theme';
+import { radius, size, SHORT_SCREEN, space, theme, type } from '../lib/theme';
 
 /** Time each move of a demo stays on the board. */
 const MOVE_MS = 1300;
@@ -28,6 +28,7 @@ export default function Welcome() {
   const step = TOUR[at];
   const last = at === TOUR.length - 1;
   const first = at === 0;
+  const titleStyle = height < SHORT_SCREEN ? 'title' : 'headline';
   const boardSize = Math.floor(Math.max(200, Math.min(width - space.xxl * 2, height - insets.top - insets.bottom - RESERVED, size.column)) / 8) * 8;
 
   // Home goes underneath, so Back from the next screen lands there and not in the tour.
@@ -85,9 +86,12 @@ export default function Welcome() {
           <Txt variant="label" color={step.color} center>
             {words.label}
           </Txt>
-          <Txt variant={height < SHORT_SCREEN ? 'title' : 'headline'} center testID="tour-title">
-            {words.title}
-          </Txt>
+          {/* On the first step, room for two lines keeps the board still when the title changes. */}
+          <View style={first && [styles.firstTitle, { minHeight: type[titleStyle].lineHeight * 2 }]}>
+            <Txt variant={titleStyle} center testID="tour-title">
+              {words.title}
+            </Txt>
+          </View>
           <Txt center testID="tour-text">
             {words.text}
           </Txt>
@@ -141,6 +145,7 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, justifyContent: 'space-between', gap: space.lg, paddingVertical: space.lg },
   art: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   glow: { padding: space.xs, borderRadius: radius.md },
+  firstTitle: { justifyContent: 'flex-end' },
   words: { gap: space.sm, paddingHorizontal: space.xl, width: '100%', maxWidth: size.column, alignSelf: 'center' },
   foot: { paddingHorizontal: space.lg, gap: space.xs, width: '100%', maxWidth: size.column, alignSelf: 'center' },
 });
