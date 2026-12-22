@@ -21,7 +21,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" options={{ title: 'Blunder Buster', headerShown: false }} />
         <Stack.Screen name="welcome" options={{ title: 'Welcome', headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="menu" options={{ title: 'Menu' }} />
+        <Stack.Screen name="menu" options={{ title: 'Menu', headerShown: false }} />
         <Stack.Screen name="placement" options={{ title: 'Find your level' }} />
         <Stack.Screen name="play" options={{ title: 'Play the bot' }} />
         <Stack.Screen name="accounts" options={{ title: 'Linked accounts' }} />

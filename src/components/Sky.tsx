@@ -80,24 +80,41 @@ export function Sky({ width, height, horizon = 0.62, glowX = 0.5, glowY = 0.4, g
   );
 }
 
-/** The exhaust under the rocket pawn. */
+/** One flame: as wide as `from` at the nozzle, swelling a little, then closing to a point at `length`. All shares of the box. */
+const flame = (width: number, height: number, from: number, length: number) => {
+  const at = (x: number, y: number) => `${(0.5 + x) * width} ${y * length * height}`;
+  return `M ${at(-from, 0)} C ${at(-from * 1.5, 0.24)} ${at(-from * 0.55, 0.6)} ${at(0, 1)} C ${at(from * 0.55, 0.6)} ${at(from * 1.5, 0.24)} ${at(from, 0)} Z`;
+};
+
+/** The flame and trail under the rocket pawn: one plume, hottest at the nozzle, fading out behind. */
 export function Exhaust({ width, height }: { width: number; height: number }) {
   const id = useSvgId();
-  const x = (share: number) => share * width;
-  const y = (share: number) => share * height;
   return (
     <Svg width={width} height={height}>
       <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={theme.lesson} stopOpacity={0.95} />
-          <Stop offset="0.3" stopColor={theme.blunder} stopOpacity={0.7} />
+        <RadialGradient id={`${id}-heat`} cx="0.5" cy="0.5" r="0.5">
+          <Stop offset="0" stopColor={theme.blunder} stopOpacity={0.5} />
+          <Stop offset="1" stopColor={theme.blunder} stopOpacity={0} />
+        </RadialGradient>
+        <LinearGradient id={`${id}-trail`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={theme.blunder} />
+          <Stop offset="0.4" stopColor={theme.blunder} stopOpacity={0.9} />
           <Stop offset="1" stopColor={theme.blunder} stopOpacity={0} />
         </LinearGradient>
+        <LinearGradient id={`${id}-flame`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={theme.lesson} />
+          <Stop offset="0.5" stopColor={theme.lesson} stopOpacity={0.9} />
+          <Stop offset="1" stopColor={theme.lesson} stopOpacity={0} />
+        </LinearGradient>
+        <LinearGradient id={`${id}-core`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={theme.text} />
+          <Stop offset="1" stopColor={theme.text} stopOpacity={0} />
+        </LinearGradient>
       </Defs>
-      <Path
-        d={`M ${x(0.36)} 0 C ${x(0.3)} ${y(0.4)} 0 ${y(0.7)} 0 ${height} H ${width} C ${width} ${y(0.7)} ${x(0.7)} ${y(0.4)} ${x(0.64)} 0 Z`}
-        fill={`url(#${id})`}
-      />
+      <Ellipse cx={width / 2} cy={height * 0.32} rx={width / 2} ry={height * 0.32} fill={`url(#${id}-heat)`} />
+      <Path d={flame(width, height, 0.21, 1)} fill={`url(#${id}-trail)`} />
+      <Path d={flame(width, height, 0.13, 0.62)} fill={`url(#${id}-flame)`} />
+      <Path d={flame(width, height, 0.07, 0.3)} fill={`url(#${id}-core)`} />
     </Svg>
   );
 }

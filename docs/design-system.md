@@ -66,7 +66,8 @@ Move grades (`theme.grade`) run best to worst: `best` `#7CCB6B`, `good` `#A3CF94
 `inaccuracy` `#F0C15C`, `mistake` `#E6912C`, `blunder` `#F0604D`. Always pair a grade colour
 with its word; colour alone is not enough.
 
-The board keeps its own wooden palette (`theme.board`). Brand colours don't go on the squares.
+The board has its own calm sage and teal squares (`theme.board`), with amber for the last move, so it
+belongs to the app without competing with the accent. Pieces stay the classic set players know.
 
 ## Type
 
@@ -119,7 +120,7 @@ only when asking about it, no percentages, one idea per message. The words live 
 The two showpiece screens. Both stand on `Sky` (`src/components/Sky.tsx`): a night sky over a
 chessboard running to the horizon, with one glow in the colour of what's on screen
 (`theme.feature` has a colour per feature). Home is the rating, the rocket, one mission card and a
-`FeatureTile` per feature; everything else is in the menu. The tour (`src/app/welcome.tsx`) opens by
+`FeatureTile` per feature; everything else is in the menu, on the same sky. The tour (`src/app/welcome.tsx`) opens by
 itself once, for someone with no account, games or placement, and starts with a checkmate to play.
 Its steps are in `src/components/tourSteps.ts`.
 

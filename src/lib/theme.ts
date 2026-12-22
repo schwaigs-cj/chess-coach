@@ -56,13 +56,13 @@ export const theme = {
   feature: { review: '#F0604D', lessons: '#7CCB6B', puzzles: '#2ED3B0', openings: '#5FA8E8', endgames: '#F0C15C', play: '#E2789A' },
 
   board: {
-    light: '#f0d9b5',
-    dark: '#b58863',
-    selected: 'rgba(20, 85, 30, 0.5)',
-    lastMove: 'rgba(155, 199, 0, 0.41)',
+    light: '#D9E8E1',
+    dark: '#4F8F82',
+    selected: 'rgba(240, 193, 92, 0.75)',
+    lastMove: 'rgba(240, 193, 92, 0.6)',
     premove: 'rgba(214, 79, 62, 0.75)',
     check: 'rgba(224, 64, 48, 0.7)',
-    hint: 'rgba(20, 85, 30, 0.45)',
+    hint: 'rgba(12, 38, 32, 0.4)',
   },
 } as const;
 
