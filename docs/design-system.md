@@ -54,6 +54,8 @@ sparks (the rocket's exhaust) behind the finish card, under a second, once (`Bur
 | `accent` | `#2ED3B0` | The one action colour: primary buttons, links, selected chips, progress. |
 | `accentText` | `#0C2620` | Text on an `accent` fill. Never white. |
 | `blunder` / `danger` | `#F0604D` | Blunders, losses, errors, destructive actions. Never a primary action. |
+| `correct` / `lesson` | `#7CCB6B` / `#F0C15C` | The coach after a right answer, and the line to remember. |
+| `tint.correct` / `.incorrect` / `.lesson` | dark fills | Behind the coach's text in those states. Always with a word as well ("Not quite"). |
 
 Move grades (`theme.grade`) run best to worst: `best` `#7CCB6B`, `good` `#A3CF94`,
 `inaccuracy` `#F0C15C`, `mistake` `#E6912C`, `blunder` `#F0604D`. Always pair a grade colour
@@ -63,30 +65,38 @@ The board keeps its own wooden palette (`theme.board`). Brand colours don't go o
 
 ## Type
 
-The system font, six styles (`type` in the theme file):
+The system font, eight styles (`type` in the theme file). Use `<Txt variant="…">` rather than
+setting them by hand:
 
 | Style | Size / line | Weight | Use |
 | --- | --- | --- | --- |
 | `display` | 44 / 48 | 800 | One big number per screen (rating, score). |
 | `title` | 20 / 26 | 800 | Card titles. |
+| `coach` | 19 / 26 | 700 | What the coach says in a bubble. |
 | `heading` | 17 / 22 | 700 | Buttons, row titles. |
 | `body` | 15 / 22 | 400 | Explanations and coach notes. |
 | `small` | 13 / 19 | 400 | Supporting lines, captions. |
 | `label` | 12 / 16 | 800, uppercase | Section labels such as "Next up". |
+| `badge` | 10 / 14 | 900 | Marks inside a coloured badge. |
 
 ## Space and shape
 
-- Spacing (`space`): 4, 8, 12, 16, 24, 32. Cards pad 16 to 18 and stack 12 to 16 apart.
-- Radius (`radius`): 6 for small marks, 10 for buttons and rows, 12 for cards, pill for chips.
-- Screens are one centred column, 480 wide at most (the board screens go wider).
+- Spacing (`space`): 4, 8, 12, 16, 24, 32. Cards pad 16; groups sit 24 apart.
+- Radius (`radius`): 6 for small marks, 12 for buttons, 16 for cards, pill for chips.
+- Fixed sizes (`size`): 44 is the smallest tap target, buttons are 52 high.
+- Screens are one centred column, 560 wide at most (`size.column`).
 
 ## Components
 
-- **Button** (`src/components/Button.tsx`): one primary (teal, dark text) per card; everything
-  else is secondary (`surface`, light text).
-- **Card**: `panel` fill, radius 12, no border and no shadow.
-- **Chip**: pill; `surface` when off, `accent` with `accentText` when on.
-- **Coach note**: a 3-wide teal rule on the left, a `label`, then `body` text.
+- **Button** (`src/components/Button.tsx`): one primary (teal, dark text) per screen; `secondary`
+  (`surface`) for the other real choice, `quiet` (text only) for ways out. `IconButton` for icons.
+- **Card** (`src/components/Card.tsx`): `panel` fill, no border and no shadow. `ListGroup` and
+  `ListRow` for places to go.
+- **Icon** (`src/components/Icon.tsx`): line icons drawn in the app, no icon font.
+- **CoachBubble** (`src/components/CoachBubble.tsx`): the coach talking. One idea per bubble; tones
+  `neutral`, `hint`, `correct`, `incorrect`, `lesson`.
+- **Chip** (`src/components/Chip.tsx`): pill; `surface` when off, `accent` with `accentText` when on.
+- **Coach note**: a 4-wide teal rule on the left, a `label`, then `body` text.
 - **Progress and bars**: `border` track, `accent` fill; a grade colour when the bar shows a grade.
 
 ## Voice
@@ -95,7 +105,12 @@ Direct and specific, like a coach at the board. Say what happened and what to do
 ("You left the knight undefended. Check what each move stops guarding."). No exclamation
 marks, no scolding, and the word "blunder" only for moves the engine graded as one.
 
+In reviews and puzzles the coach talks to a 400-rated player: pieces by name, the move in notation
+only when asking about it, no percentages, one idea per message. The words live in
+`src/lib/coach/plain.ts` and only say what the saved analysis or the board can prove.
+
 ## Not done yet
 
-Most screens still set sizes and spacing by hand with the same values; new work should take them
+Home, Puzzles and Game Review use the tokens throughout (`src/lib/designTokens.test.ts` checks it).
+The other screens still set sizes and spacing by hand with the same values; new work should take them
 from `space`, `radius` and `type`. There is no light theme.

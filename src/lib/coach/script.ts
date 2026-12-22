@@ -113,7 +113,7 @@ export function introLine(moves: AnalysedMove[], labels: MoveLabel[], userColor:
   else {
     const bits: string[] = [];
     if (highlights.length) bits.push(`${highlights.length} standout ${highlights.length === 1 ? 'move' : 'moves'}`);
-    if (slips.length) bits.push(`${slips.length} ${slips.length === 1 ? 'moment' : 'moments'} where you lost ground`);
+    if (slips.length) bits.push(`${slips.length} ${slips.length === 1 ? 'moment' : 'moments'} worth another look`);
     if (bits.length) parts.push(`You had ${bits.join(' and ')}.`);
     parts.push(`Tap Next key moment to jump to the ${keys === 1 ? 'one' : 'first'} worth a closer look.`);
   }

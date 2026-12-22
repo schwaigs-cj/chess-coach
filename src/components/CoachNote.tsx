@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { coachError } from '../lib/coach/deepAnalysis';
 import { supabase } from '../lib/supabase';
-import { theme } from '../lib/theme';
+import { size, space, theme } from '../lib/theme';
+import { Chip } from './Chip';
+import { Txt } from './Txt';
 
 type Props = { kind: 'move'; payload: unknown };
 
@@ -32,21 +34,23 @@ export function CoachNote({ kind, payload }: Props) {
   if (state.status === 'done' || state.status === 'error') {
     return (
       <View style={styles.note}>
-        <Text style={styles.label}>AI coach</Text>
-        <Text style={styles.text}>{state.text}</Text>
+        <Txt variant="label" color={theme.accent}>AI coach</Txt>
+        <Txt>{state.text}</Txt>
       </View>
     );
   }
   return (
-    <Pressable onPress={ask} disabled={state.status === 'loading'} accessibilityRole="button">
-      <Text style={styles.link}>{state.status === 'loading' ? 'Asking the AI coach…' : 'Ask the AI coach'}</Text>
-    </Pressable>
+    <View style={styles.row}>
+      <Chip
+        title={state.status === 'loading' ? 'Asking the AI coach…' : 'Ask the AI coach'}
+        onPress={ask}
+        disabled={state.status === 'loading'}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  note: { borderLeftWidth: 3, borderLeftColor: theme.accent, paddingLeft: 12, gap: 4 },
-  label: { color: theme.accent, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
-  text: { color: theme.text, fontSize: 15, lineHeight: 22 },
-  link: { color: theme.accent, fontSize: 14, fontWeight: '700' },
+  note: { borderLeftWidth: size.edge, borderLeftColor: theme.accent, paddingLeft: space.md, gap: space.xs },
+  row: { flexDirection: 'row' },
 });

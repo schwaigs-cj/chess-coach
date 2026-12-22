@@ -1,26 +1,17 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, type Href } from 'expo-router';
-import { Button } from '../components/Button';
-import { useAuth } from '../lib/auth';
 import { AnalyseButtons } from '../components/AnalyseButtons';
+import { Button } from '../components/Button';
+import { Card, ListGroup, ListRow } from '../components/Card';
+import { Meter } from '../components/LessonBits';
+import { Txt } from '../components/Txt';
+import { analysisAvailable } from '../lib/analysis/queue';
+import { useAuth } from '../lib/auth';
 import { CATEGORY_LABEL, LEAK_INFO } from '../lib/coach/advice';
 import { BAND_GOAL, fromAccount } from '../lib/coach/level';
 import { usePlan } from '../lib/coach/usePlan';
 import { isRated, MIN_GAMES } from '../lib/placement';
-import { theme } from '../lib/theme';
-
-function Tile({ title, detail, href }: { title: string; detail: string; href: Href }) {
-  return (
-    <Pressable
-      onPress={() => router.push(href)}
-      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}
-      accessibilityRole="button"
-    >
-      <Text style={styles.tileTitle}>{title}</Text>
-      <Text style={styles.dim}>{detail}</Text>
-    </Pressable>
-  );
-}
+import { size, space, theme } from '../lib/theme';
 
 export default function Home() {
   const { configured, session } = useAuth();
@@ -29,124 +20,130 @@ export default function Home() {
 
   const placing = placement !== null && !isRated(placement);
   const unanalysed = games.length - analyses.size;
+  const analysing = queue.remaining > 0;
   const next = plan.today[0];
   const topLeak = profile?.leaks[0];
+  const go = (href: Href) => () => router.push(href);
+
+  // One card carries the screen's one main action: get a level, study the games, or do today's task.
+  const main = !level ? 'link' : !profile && unanalysed > 0 && !analysing && analysisAvailable ? 'analyse' : next ? 'next' : null;
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.column}>
-        {level ? (
-          <View style={styles.card}>
-            <Text style={styles.dim}>Your rating · {level.source}</Text>
-            <Text style={styles.rating} testID="home-rating">
-              {level.rating}
-            </Text>
-            <Text style={styles.goal}>{BAND_GOAL[level.band]}</Text>
+        {level && (
+          <View style={styles.header}>
+            <View style={styles.fill}>
+              <Txt variant="small" color={theme.textDim}>
+                Your rating · {level.source}
+              </Txt>
+              <Txt variant="display" testID="home-rating">
+                {level.rating}
+              </Txt>
+            </View>
+            {streak > 1 && (
+              <Txt variant="small" color={theme.textDim}>
+                {streak}-day streak
+              </Txt>
+            )}
           </View>
-        ) : (
-          <View style={styles.card}>
-            <Text style={styles.title}>Your AI chess coach</Text>
-            <Text style={styles.body}>
-              Already play on Chess.com or Lichess? Link your account and the coach takes your level from your rating
-              and games, no test needed. New to online chess? Play {MIN_GAMES} quick games against the bot instead.
-            </Text>
-            <Button title="Link Chess.com or Lichess" onPress={() => router.push('/accounts')} />
+        )}
+
+        {main === 'link' && (
+          <Card>
+            <Txt variant="title">Your chess coach</Txt>
+            <Txt>
+              Link your Chess.com or Lichess account. I’ll take your level from your rating and learn from your games.
+            </Txt>
+            <Button title="Link an account" onPress={go('/accounts')} />
             <Button
-              title={placing ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})` : 'Find my level with the bot'}
-              variant="secondary"
-              onPress={() => router.push('/placement')}
+              title={placing ? `Continue placement (game ${placement.games.length + 1} of ${MIN_GAMES})` : `New here? Play ${MIN_GAMES} quick games`}
+              variant="quiet"
+              onPress={go('/placement')}
             />
-          </View>
+          </Card>
         )}
-
-        {level && next && (
-          <View style={styles.card} testID="home-next">
-            <Text style={styles.label}>
+        {main === 'analyse' && (
+          <Card testID="home-analyse">
+            <Txt variant="label" color={theme.accent}>
+              Start here
+            </Txt>
+            <Txt variant="title">Let me study your games</Txt>
+            <Txt>I’ll find the mistakes that cost you most, then build your training around them.</Txt>
+            <AnalyseButtons games={games} unanalysed={unanalysed} started={analyses.size > 0} />
+          </Card>
+        )}
+        {main === 'next' && next && level && (
+          <Card testID="home-next">
+            <Txt variant="label" color={theme.accent}>
               Next up · {CATEGORY_LABEL[next.category]}
-              {streak > 1 ? ` · ${streak}-day streak` : ''}
-            </Text>
-            <Text style={styles.cardTitle}>{next.title}</Text>
-            <Text style={styles.body}>{next.detail}</Text>
-            <Button title="Start" onPress={() => router.push(next.href as Href)} />
-            <Button title="See the whole plan" variant="secondary" onPress={() => router.push('/plan')} />
-          </View>
+            </Txt>
+            <Txt variant="title">{next.title}</Txt>
+            <Txt color={theme.textDim}>{next.detail}</Txt>
+            <Button title="Start" onPress={go(next.href as Href)} />
+          </Card>
         )}
 
-        {games.length > 0 && (
-          <View style={styles.card}>
-            {queue.remaining > 0 ? (
-              <Text style={styles.body} testID="home-analysis">
-                Analysing your games: {queue.finished} of {queue.finished + queue.remaining} done.
-              </Text>
-            ) : topLeak ? (
-              <Text style={styles.body} testID="home-analysis">
-                Biggest leak across {profile!.games} games: {LEAK_INFO[topLeak.key].title.toLowerCase()} (
-                {Math.round(topLeak.share * 100)}% of the ground you give away).
-              </Text>
-            ) : (
-              <Text style={styles.body}>Your games are imported. Analyse them to see what to work on.</Text>
-            )}
-            {queue.remaining === 0 && (
-              <AnalyseButtons
-                games={games}
-                unanalysed={unanalysed}
-                started={analyses.size > 0}
-                variant={profile ? 'secondary' : 'primary'}
+        {analysing ? (
+          <Card>
+            <Txt testID="home-analysis">
+              Studying your games: {queue.finished} of {queue.finished + queue.remaining} done
+            </Txt>
+            <Meter value={queue.finished / (queue.finished + queue.remaining)} />
+          </Card>
+        ) : (
+          topLeak && (
+            <ListGroup>
+              <ListRow
+                icon="insights"
+                title={LEAK_INFO[topLeak.key].title}
+                detail={`What costs you most${profile!.games > 1 ? ` in your last ${profile!.games} games` : ''}`}
+                onPress={go('/insights')}
+                testID="home-analysis"
               />
-            )}
-            {profile && <Button title="See your insights" variant="secondary" onPress={() => router.push('/insights')} />}
-          </View>
+            </ListGroup>
+          )
         )}
 
-        <Text style={styles.heading}>Train</Text>
-        <View style={styles.grid}>
-          <Tile title="Blunder lessons" detail="Learn from your own mistakes" href="/train/lessons" />
-          <Tile title="Puzzles" detail="Fresh, by theme" href="/train/puzzles" />
-          <Tile title="Openings" detail="Learn and review lines" href="/train/openings" />
-          <Tile title="Endgames" detail="Play them out" href="/train/endgames" />
-        </View>
+        <ListGroup title="Train">
+          <ListRow icon="lesson" title="Blunder lessons" detail="Learn from your own mistakes" onPress={go('/train/lessons')} />
+          <ListRow icon="puzzle" title="Puzzles" detail="Practice one idea at a time" onPress={go('/train/puzzles')} />
+          <ListRow icon="opening" title="Openings" detail="Get your first moves right" onPress={go('/train/openings')} />
+          <ListRow icon="endgame" title="Endgames" detail="Finish the games you’re winning" onPress={go('/train/endgames')} />
+        </ListGroup>
 
-        <Text style={styles.heading}>Play and review</Text>
-        <View style={styles.grid}>
-          <Tile title="Play the bot" detail="Any level, any time control" href="/play" />
-          <Tile title="Your games" detail={games.length > 0 ? `${games.length} imported` : 'Import to review'} href={games.length > 0 ? '/games' : '/accounts'} />
-          <Tile title="Study plan" detail="Your week, by priority" href="/plan" />
-          <Tile title="Insights" detail="Where you lose ground" href="/insights" />
-        </View>
+        <ListGroup title="Play and review">
+          <ListRow
+            icon="games"
+            title="Your games"
+            detail={games.length === 0 ? 'Import games to review them' : unanalysed > 0 ? `${games.length} imported, ${unanalysed} not studied yet` : `${games.length} imported`}
+            onPress={go(games.length > 0 ? '/games' : '/accounts')}
+          />
+          <ListRow icon="play" title="Play the bot" detail="Any level, any time control" onPress={go('/play')} />
+        </ListGroup>
 
-        <View style={styles.grid}>
-          <Tile
+        <ListGroup title="More">
+          <ListRow icon="plan" title="Study plan" detail={level ? `Your focus: ${BAND_GOAL[level.band].toLowerCase()}` : 'Your week, by priority'} onPress={go('/plan')} />
+          <ListRow icon="insights" title="Insights" detail="What your games say about you" onPress={go('/insights')} />
+          {level && !fromAccount(level) && (
+            <ListRow icon="check" title={placement && isRated(placement) ? 'Your placement' : 'Find your level'} detail="Placement games against the bot" onPress={go('/placement')} />
+          )}
+          <ListRow
+            icon="account"
             title="Accounts"
             detail={accounts.length > 0 ? accounts.map((a) => a.username).join(', ') : 'Chess.com and Lichess'}
-            href="/accounts"
+            onPress={go('/accounts')}
           />
-          <Tile title="Settings" detail={session ? 'Signed in' : configured ? 'Not signed in' : 'Guest mode'} href="/settings" />
-        </View>
-        {level && !fromAccount(level) && (
-          <Button
-            title={placement && isRated(placement) ? 'Review your placement' : 'Play placement games'}
-            variant="secondary"
-            onPress={() => router.push('/placement')}
-          />
-        )}
+          <ListRow icon="settings" title="Settings" detail={session ? 'Signed in' : configured ? 'Not signed in' : 'Guest mode'} onPress={go('/settings')} />
+        </ListGroup>
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 16 },
-  column: { width: '100%', maxWidth: 560, gap: 12, marginTop: 8 },
-  title: { color: theme.text, fontSize: 28, fontWeight: '800' },
-  heading: { color: theme.text, fontSize: 18, fontWeight: '800', marginTop: 8 },
-  body: { color: theme.text, fontSize: 15, lineHeight: 22 },
-  dim: { color: theme.textDim, fontSize: 13 },
-  label: { color: theme.accent, fontSize: 13, fontWeight: '800', textTransform: 'uppercase' },
-  card: { backgroundColor: theme.panel, borderRadius: 12, padding: 16, gap: 10 },
-  cardTitle: { color: theme.text, fontSize: 19, fontWeight: '800' },
-  rating: { color: theme.text, fontSize: 48, fontWeight: '800', lineHeight: 52 },
-  goal: { color: theme.text, fontSize: 16, fontWeight: '700' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { backgroundColor: theme.panel, borderRadius: 12, padding: 14, gap: 3, flexGrow: 1, flexBasis: '45%' },
-  tileTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  screen: { alignItems: 'center', padding: space.lg },
+  column: { width: '100%', maxWidth: size.column, gap: space.xl },
+  header: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
+  fill: { flex: 1 },
 });

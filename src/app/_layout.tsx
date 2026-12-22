@@ -23,7 +23,8 @@ export default function RootLayout() {
         <Stack.Screen name="play" options={{ title: 'Play the bot' }} />
         <Stack.Screen name="accounts" options={{ title: 'Linked accounts' }} />
         <Stack.Screen name="games" options={{ title: 'Your games' }} />
-        <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
+        <Stack.Screen name="game/[id]" options={{ title: 'Game review', headerShown: false }} />
+        <Stack.Screen name="game/full/[id]" options={{ title: 'Full game' }} />
         <Stack.Screen name="insights" options={{ title: 'Insights' }} />
         <Stack.Screen name="plan" options={{ title: 'Study plan' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />

@@ -25,6 +25,13 @@ export const theme = {
   blunder: '#F0604D',
   danger: '#F0604D',
 
+  // Results: what the coach shows after a try. Each has a fill to sit behind text.
+  correct: '#7CCB6B',
+  lesson: '#F0C15C',
+  tint: { correct: '#28392B', incorrect: '#43292A', lesson: '#3D3524' },
+  /** Marks on a coloured badge. */
+  onBadge: '#ffffff',
+
   // Move grades, best to worst. Lightness falls with quality so they can be
   // told apart without relying on hue.
   grade: {
@@ -59,14 +66,22 @@ export const theme = {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
 /** Corner radii. */
-export const radius = { sm: 6, md: 10, lg: 12, pill: 999 } as const;
+export const radius = { sm: 6, md: 12, lg: 16, pill: 999 } as const;
+
+/** Fixed sizes: the smallest tap target, buttons, icons, the coach and thin bars. */
+export const size = { tap: 44, button: 52, icon: 22, avatar: 44, badge: 20, bar: 8, evalBar: 14, dot: 8, edge: 4, column: 560 } as const;
+
+/** Below this height the coach's text gets smaller, so the board and buttons still fit. */
+export const SHORT_SCREEN = 700;
 
 /** Text styles. The app uses the system font throughout. */
 export const type = {
   display: { fontSize: 44, lineHeight: 48, fontWeight: '800' },
   title: { fontSize: 20, lineHeight: 26, fontWeight: '800' },
+  coach: { fontSize: 19, lineHeight: 26, fontWeight: '700' },
   heading: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
   body: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
   small: { fontSize: 13, lineHeight: 19, fontWeight: '400' },
   label: { fontSize: 12, lineHeight: 16, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+  badge: { fontSize: 10, lineHeight: 14, fontWeight: '900' },
 } as const;

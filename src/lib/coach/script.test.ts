@@ -70,7 +70,7 @@ describe('coach lines', () => {
 
   it('opens with the real tally', () => {
     const intro = introLine(moves, labels, 'b');
-    expect(intro.text).toContain('1 moment where you lost ground');
+    expect(intro.text).toContain('1 moment worth another look');
   });
 });
 

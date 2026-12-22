@@ -149,3 +149,21 @@ export function phaseOf(fen: string, ply: number): Phase {
   if (pieces <= 14) return 'endgame';
   return ply < 24 ? 'opening' : 'middlegame';
 }
+
+const PIECE_BY_VALUE: [number, string][] = [
+  [9, 'a queen'],
+  [5, 'a rook'],
+  [3, 'a piece'],
+  [2, 'two pawns'],
+  [1, 'a pawn'],
+];
+
+/** "a rook", "a piece and a pawn"… for a net material gain in pawns. */
+export function describeGain(pawns: number): string {
+  if (pawns <= 0) return '';
+  for (const [value, name] of PIECE_BY_VALUE) {
+    if (pawns === value) return name;
+    if (pawns > value && value >= 3) return `${name} and ${describeGain(pawns - value)}`.replace(/ and $/, '');
+  }
+  return `${pawns} pawns`;
+}

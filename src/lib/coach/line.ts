@@ -1,9 +1,8 @@
 import { Chess, type Color, type Move } from 'chess.js';
 import type { Engine } from '../engine';
 import { gainOn, reasonsFor, sayReasons } from '../analysis/reasons';
-import { parseUci, VALUE } from '../analysis/tactics';
+import { describeGain, parseUci, VALUE } from '../analysis/tactics';
 import type { AnalysedMove } from '../analysis/types';
-import { describeGain } from '../train/feedback';
 import { betterMoveLine, toSpeech, type CoachLine } from './script';
 
 // "What happens next": the engine's own continuation after a move, played out
@@ -79,7 +78,7 @@ export async function engineLine(
 const VALUES: Record<string, number> = { ...VALUE, k: 0 };
 
 /** Material balance in pawns, from one side's point of view. */
-function balance(fen: string, color: Color) {
+export function balance(fen: string, color: Color) {
   let total = 0;
   for (const p of new Chess(fen).board().flat()) if (p) total += (p.color === color ? 1 : -1) * VALUES[p.type];
   return total;
@@ -124,7 +123,7 @@ export function betterStepLine(steps: LineStep[], index: number, done: boolean, 
 }
 
 /** Whether the side to move has a capture that wins something. */
-function hasCapture(fen: string) {
+export function hasCapture(fen: string) {
   const chess = new Chess(fen);
   return chess.moves({ verbose: true }).some((m) => m.captured && gainOn(chess, m.to) > 0);
 }
