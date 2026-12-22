@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { radius, size, space, theme } from '../lib/theme';
-import { Mark } from './Logo';
+import { radius, space, theme } from '../lib/theme';
 import { Txt } from './Txt';
 
 export type CoachTone = 'neutral' | 'hint' | 'correct' | 'incorrect' | 'lesson';
@@ -27,36 +26,20 @@ type Props = {
 export function CoachBubble({ text, label, tone = 'neutral', compact, testID }: Props) {
   const { ink, fill } = TONE[tone];
   return (
-    <View style={styles.row}>
-      <View style={[styles.avatar, tone !== 'neutral' && { borderColor: ink }]}>
-        <Mark size={size.avatar - space.lg} />
-      </View>
-      <View style={[styles.bubble, { backgroundColor: fill }, compact && styles.compact]} accessibilityLiveRegion="polite">
-        {label && (
-          <Txt variant="label" color={ink} testID={testID && `${testID}-label`}>
-            {label}
-          </Txt>
-        )}
-        <Txt variant={compact ? 'heading' : 'coach'} testID={testID}>
-          {text}
+    <View style={[styles.bubble, { backgroundColor: fill }, compact && styles.compact]} accessibilityLiveRegion="polite">
+      {label && (
+        <Txt variant="label" color={ink} testID={testID && `${testID}-label`}>
+          {label}
         </Txt>
-      </View>
+      )}
+      <Txt variant={compact ? 'heading' : 'coach'} testID={testID}>
+        {text}
+      </Txt>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: space.md, width: '100%' },
-  avatar: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: radius.pill,
-    backgroundColor: theme.ink,
-    borderWidth: 2,
-    borderColor: theme.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bubble: { flex: 1, borderRadius: radius.lg, padding: space.lg, gap: space.xs },
+  bubble: { width: '100%', borderRadius: radius.lg, padding: space.lg, gap: space.xs },
   compact: { padding: space.md },
 });

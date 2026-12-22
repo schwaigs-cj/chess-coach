@@ -68,8 +68,8 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 /** Corner radii. */
 export const radius = { sm: 6, md: 12, lg: 16, pill: 999 } as const;
 
-/** Fixed sizes: the smallest tap target, buttons, icons, the coach and thin bars. */
-export const size = { tap: 44, button: 52, icon: 22, avatar: 44, badge: 20, bar: 8, evalBar: 14, dot: 8, edge: 4, column: 560 } as const;
+/** Fixed sizes: the smallest tap target, buttons, icons and thin bars. */
+export const size = { tap: 44, button: 52, icon: 22, badge: 20, bar: 8, evalBar: 14, dot: 8, edge: 4, column: 560 } as const;
 
 /** Below this height the coach's text gets smaller, so the board and buttons still fit. */
 export const SHORT_SCREEN = 700;

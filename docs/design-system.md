@@ -17,8 +17,9 @@ mistake.** Everything else stays quiet so the board and those two colours carry 
 | `assets/brand/icon.svg` | The pawn on its dark tile. App icon, social image, anywhere with an unknown background. |
 | `assets/brand/mark.svg` | The pawn alone, for dark surfaces. |
 | `assets/brand/mark-mono.svg` | One colour (white), for stamps and Android's themed icons. |
-| `<Logo />`, `<Mark />` in `src/components/Logo.tsx` | In the app. `Logo` adds the name, with "Buster" in teal. |
+| `<Logo />`, `<Mark />`, `<HomeButton />` in `src/components/Logo.tsx` | In the app. `Logo` adds the name, with "Buster" in teal. `HomeButton` is the mark in the top bar, which goes Home. |
 
+- In the app the mark lives in the top bar only. The coach's messages don't carry it.
 - The pawn is always upright and off-white, with a coral flame and an amber core. No fins, no
   tilt, no other colours.
 - Keep clear space around it of at least the width of the pawn's head.

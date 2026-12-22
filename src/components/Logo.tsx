@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
-import { theme } from '../lib/theme';
+import { size as sizes, theme } from '../lib/theme';
 
 // The mark: a pawn taking off like a rocket. The geometry is the same as
 // scripts/make-icons.mjs, which builds the icon files; keep the two in step.
@@ -44,8 +45,25 @@ export function Logo({ size = 30 }: MarkProps) {
   );
 }
 
+/** The mark in the top bar: takes you back to Home from any screen. */
+export function HomeButton() {
+  return (
+    <Pressable
+      onPress={() => router.dismissTo('/')}
+      accessibilityRole="button"
+      accessibilityLabel="Home"
+      testID="home-button"
+      style={({ pressed }) => [styles.home, pressed && styles.pressed]}
+    >
+      <Mark />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  home: { width: sizes.tap, height: sizes.tap, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.5 },
   word: { color: theme.text, fontWeight: '800', letterSpacing: -0.3 },
   buster: { color: theme.accent },
 });

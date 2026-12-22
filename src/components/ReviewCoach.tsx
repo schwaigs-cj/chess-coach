@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { radius, size, space, theme } from '../lib/theme';
+import { size, space, theme } from '../lib/theme';
 import { IconButton } from './Button';
 import { Card } from './Card';
 import { Chip } from './Chip';
-import { Mark } from './Logo';
 import { Txt } from './Txt';
 
 type Props = {
@@ -33,9 +32,6 @@ export function ReviewCoach({ title, color, text, voice, children }: Props) {
   return (
     <Card style={[styles.card, { borderLeftColor: color }]} testID="coach">
       <View style={styles.head}>
-        <View style={[styles.avatar, voice.speaking && styles.speaking]}>
-          <Mark size={size.avatar - space.lg} />
-        </View>
         <Txt variant="heading" color={color} numberOfLines={2} style={styles.title}>
           {title}
         </Txt>
@@ -67,17 +63,6 @@ export function ReviewCoach({ title, color, text, voice, children }: Props) {
 const styles = StyleSheet.create({
   card: { borderLeftWidth: size.edge },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  avatar: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: radius.pill,
-    backgroundColor: theme.ink,
-    borderWidth: 2,
-    borderColor: theme.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  speaking: { borderColor: theme.accent },
   title: { flex: 1 },
   listen: { flexDirection: 'row' },
 });
