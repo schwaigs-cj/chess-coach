@@ -10,6 +10,9 @@ const CHOICES: { color: BoardColor; name: string }[] = [
   { color: 'brown', name: 'Brown' },
   { color: 'purple', name: 'Purple' },
   { color: 'stone', name: 'Stone gray' },
+  { color: 'blue', name: 'Soft blue' },
+  { color: 'green', name: 'Soft green' },
+  { color: 'rose', name: 'Rose' },
 ];
 
 /** Both colours of piece on both colours of square, to judge the board by. */
@@ -46,7 +49,7 @@ export function BoardPicker() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: space.md },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   choice: { alignItems: 'center', gap: space.xs },
   frame: { padding: space.xs, borderRadius: radius.md, borderWidth: 3, borderColor: 'transparent' },
   on: { borderColor: theme.accent },

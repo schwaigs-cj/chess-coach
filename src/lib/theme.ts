@@ -63,6 +63,9 @@ export const theme = {
     brown: { light: '#F0D9B5', dark: '#B58863' },
     purple: { light: '#FBE6C6', dark: '#9C6697' },
     stone: { light: '#EDE6E3', dark: '#8F8794' },
+    blue: { light: '#E8E6F2', dark: '#7C82B8' },
+    green: { light: '#E6EBDD', dark: '#6F9C86' },
+    rose: { light: '#F8E6E6', dark: '#BF7C8E' },
   },
 
   /** What goes on top of a square, the same on every board. */

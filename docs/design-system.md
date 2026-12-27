@@ -8,7 +8,8 @@ This page says how to use them.
 
 A pawn taking off like a rocket at dusk: the most ordinary piece on the board, going up. That is the
 player. Plum is the night and amber is the flame. Three colours do the work in the app: **amber is the
-action, sky blue is the right move, coral is the mistake.** There is no green anywhere.
+action, sky blue is the right move, coral is the mistake.** The only green is a board you can pick
+in Settings.
 
 ## Logo
 
@@ -71,7 +72,7 @@ works for people who can't tell red from green. Always pair a grade colour
 with its word; colour alone is not enough.
 
 The board is the classic light and dark brown, so it stays apart from the plum around it. Settings also
-offers purple and stone gray (`theme.boards`, `useBoardColor`). Every board follows the choice, and the
+offers purple, stone gray, soft blue, soft green and rose (`theme.boards`, `useBoardColor`). Every board follows the choice, and the
 marks on it (`theme.board`) are the same on all three: amber for the last move. Arrows are sky blue for the right move and coral for the mistake. Pieces
 stay the classic set players know, with our own pawn (`assets/pieces/pl.svg`). Small pictures of a
 position use the same squares.

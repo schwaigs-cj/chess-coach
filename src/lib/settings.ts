@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /** One of `theme.boards`. */
-export type BoardColor = 'brown' | 'purple' | 'stone';
+export type BoardColor = 'brown' | 'purple' | 'stone' | 'blue' | 'green' | 'rose';
 
 export type Settings = {
   /** Training time the study plan is built around. */
