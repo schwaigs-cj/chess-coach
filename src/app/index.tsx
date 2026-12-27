@@ -5,29 +5,53 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnalyseButtons } from '../components/AnalyseButtons';
 import { Button, IconButton } from '../components/Button';
 import { Card } from '../components/Card';
-import { FeatureTile } from '../components/FeatureTile';
 import { Meter } from '../components/LessonBits';
 import { Logo } from '../components/Logo';
+import { MiniBoard } from '../components/MiniBoard';
+import { PositionRow } from '../components/PositionRow';
+import { RankClimb } from '../components/RankClimb';
 import { Rocket } from '../components/Rocket';
+import { SceneTile } from '../components/SceneTile';
+import { Section } from '../components/Screen';
 import { Sky } from '../components/Sky';
 import { Txt } from '../components/Txt';
 import { analysisAvailable } from '../lib/analysis/queue';
-import { CATEGORY_LABEL } from '../lib/coach/advice';
+import type { Category } from '../lib/coach/advice';
 import { usePlan } from '../lib/coach/usePlan';
+import { ENDGAMES } from '../lib/endgames';
+import { OPENINGS } from '../lib/openings/library';
 import { isRated, MIN_GAMES } from '../lib/placement';
+import { endgameScene, gameScene, leakScene, openingScene, START, taskScene, type Scene } from '../lib/scenes/scenes';
 import { tourSeen } from '../lib/tour';
-import { size, space, theme } from '../lib/theme';
+import { SHORT_SCREEN, size, space, theme } from '../lib/theme';
 
 /** The sky behind the rocket, below the status bar. */
-const HERO = 460;
+const HERO = 424;
 /** How far the main card rides up over the chessboard floor. */
-const OVERLAP = 130;
-const ROCKET = 170;
+const OVERLAP = 104;
+const ROCKET = 158;
 /** Ratings climb in steps of this size. */
 const MILESTONE = 100;
 
+/** The start button says what starts. */
+const START_LABEL: Record<Category, string> = {
+  tactics: 'Start the lesson',
+  play: 'Play now',
+  strategy: 'Review it',
+  endgames: 'Start the drill',
+  openings: 'Learn the line',
+};
+
+/** A mate in one with the back rank blocked: what a puzzle looks like. */
+const PUZZLE: Scene = { fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', orientation: 'w', focus: ['g8', 'h7'] };
+/** A knight left where a pawn can take it: what a lesson is about, until there are mistakes to show. */
+const HANGING: Scene = { fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2BNP3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4', orientation: 'w', focus: ['d4', 'e5'] };
+
+/** The other side of the board. */
+const BOT: Scene = { ...START, focus: ['d8'] };
+
 export default function Home() {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [scrolled, setScrolled] = useState(false);
   const { loading, games, analyses, accounts, placement, profile, level, queue, plan, streak } = usePlan();
@@ -44,22 +68,38 @@ export default function Home() {
   const unanalysed = games.length - analyses.size;
   const analysing = queue.remaining > 0;
   const next = plan.today[0];
-  const lastLoss = games.filter((g) => g.result === 'loss').sort((a, b) => b.playedAt - a.playedAt)[0];
   const goal = level && (Math.floor(level.rating / MILESTONE) + 1) * MILESTONE;
   const go = (href: Href) => () => router.push(href);
 
   // One card carries the screen's one main action: get a level, study the games, or do today's task.
   const main = !level ? 'link' : !profile && unanalysed > 0 && !analysing && analysisAvailable ? 'analyse' : next ? 'next' : null;
+  const scene = main === 'next' ? taskScene(next, { games, analyses, profile }) : null;
+  const inner = Math.min(width - space.lg * 2, size.column);
+
+  // The newest loss is the game with the most to teach. Skipped when it's already today's mission.
+  const lastLoss = games.filter((g) => g.result === 'loss').sort((a, b) => b.playedAt - a.playedAt)[0];
+  const review = lastLoss && !(main === 'next' && next.href === `/game/${lastLoss.id}`) ? lastLoss : undefined;
+  const reviewed = review && analyses.get(review.id);
+  const slips = reviewed ? reviewed.counts[review.userColor].blunder + reviewed.counts[review.userColor].mistake : 0;
+
+  // Each way to practise is shown by what you'd meet there next.
+  const at = (category: Category) => plan.tasks.find((t) => t.category === category);
+  const sceneOf = (category: Category, otherwise: Scene) => {
+    const task = at(category);
+    return (task && taskScene(task, { games, analyses, profile })) ?? otherwise;
+  };
+  // The mission shows the costliest habit, so this shows the next one.
+  const lesson = leakScene(profile?.leaks[main === 'next' && next.category === 'tactics' ? 1 : 0], games, analyses);
 
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + space.lg }}
         onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > space.sm)}
         scrollEventThrottle={16}
       >
         <View style={{ height: HERO + insets.top }}>
-          <Sky width={width} height={HERO + insets.top} horizon={0.66} glowX={0.74} glowY={0.42} clear={0.5} />
+          <Sky width={width} height={HERO + insets.top} horizon={0.7} glowX={0.78} glowY={0.4} clear={0.55} />
           <View style={[styles.hero, { paddingTop: insets.top + space.sm }]}>
             <View style={styles.top}>
               <Logo />
@@ -69,23 +109,26 @@ export default function Home() {
               <View style={styles.fill}>
                 {level && goal ? (
                   <>
-                    <Txt variant="label" color={theme.accent}>
-                      {level.source}
-                    </Txt>
                     <Txt variant="hero" numberOfLines={1} adjustsFontSizeToFit testID="home-rating">
                       {level.rating}
                     </Txt>
-                    <Txt variant="heading">
-                      {goal - level.rating} to go to {goal}
+                    <Txt variant="small" color={theme.textDim} style={styles.source}>
+                      {level.source}
+                      {streak > 1 ? `, ${streak} days in a row` : ''}
                     </Txt>
-                    {streak > 1 && (
-                      <Txt variant="small" color={theme.textDim}>
-                        {streak} days in a row
-                      </Txt>
-                    )}
+                    <RankClimb
+                      value={1 - (goal - level.rating) / MILESTONE}
+                      width={Math.min(inner * 0.6, 240)}
+                      label={`${goal - level.rating} points to ${goal}`}
+                    />
+                    <Txt variant="label" style={styles.goal}>
+                      {goal - level.rating} points to {goal}
+                    </Txt>
                   </>
                 ) : (
-                  <Txt variant="headline">Let’s raise your rating</Txt>
+                  <Txt variant="headline" style={styles.hello}>
+                    Let’s raise your rating
+                  </Txt>
                 )}
               </View>
               <View style={styles.rocket}>
@@ -97,10 +140,7 @@ export default function Home() {
 
         <View style={styles.column}>
           {main === 'link' && (
-            <Card style={styles.mission}>
-              <Txt variant="label" color={theme.accent}>
-                Start here
-              </Txt>
+            <Card>
               <Txt variant="title">Link your account</Txt>
               <Txt>I’ll take your level from your rating and learn from your real games.</Txt>
               <Button title="Link Chess.com or Lichess" onPress={go('/accounts')} />
@@ -112,23 +152,27 @@ export default function Home() {
             </Card>
           )}
           {main === 'analyse' && (
-            <Card style={styles.mission} testID="home-analyse">
-              <Txt variant="label" color={theme.accent}>
-                Start here
-              </Txt>
+            <Card testID="home-analyse">
               <Txt variant="title">Let me study your games</Txt>
               <Txt>I’ll find the mistakes that cost you most, then build your training around them.</Txt>
               <AnalyseButtons games={games} unanalysed={unanalysed} started={analyses.size > 0} />
             </Card>
           )}
-          {main === 'next' && next && (
+          {main === 'next' && (
             <Card style={styles.mission} testID="home-next">
-              <Txt variant="label" color={theme.accent}>
-                Today’s mission · {CATEGORY_LABEL[next.category]}
-              </Txt>
-              <Txt variant="title">{next.title}</Txt>
-              <Txt>{next.detail}</Txt>
-              <Button title="Start" onPress={go(next.href as Href)} />
+              {scene && <MiniBoard scene={scene} width={inner} cols={8} rows={height < SHORT_SCREEN ? 3 : 4} bleed />}
+              <View style={styles.words}>
+                {scene?.caption && (
+                  <Txt variant="small" color={theme.textDim}>
+                    {scene.caption}
+                  </Txt>
+                )}
+                <Txt variant="title">{next.title}</Txt>
+                <Txt color={theme.textDim}>{next.detail}</Txt>
+                <View style={styles.start}>
+                  <Button title={START_LABEL[next.category]} onPress={go(next.href as Href)} />
+                </View>
+              </View>
             </Card>
           )}
 
@@ -141,21 +185,39 @@ export default function Home() {
             </Card>
           )}
 
-          <View style={styles.tiles}>
-            <FeatureTile
-              icon="replay"
-              title="Review a game"
-              detail={lastLoss ? 'Fix your last loss' : games.length > 0 ? 'Pick one of yours' : 'Bring in your games'}
-              color={theme.feature.review}
-              onPress={go(lastLoss ? `/game/${lastLoss.id}` : games.length > 0 ? '/games' : '/accounts')}
+          <Section title={review ? 'Your last loss' : 'Your games'} />
+          {review ? (
+            <PositionRow
+              scene={gameScene(review, reviewed)}
+              title={`Against ${review.opponent}`}
+              detail={review.opening}
+              state={
+                slips > 0
+                  ? { text: `${slips} ${slips === 1 ? 'mistake' : 'mistakes'} to fix`, color: theme.blunder }
+                  : { text: reviewed ? 'No big mistakes' : 'Not studied yet', color: theme.textDim }
+              }
+              onPress={go(`/game/${review.id}`)}
               testID="home-review"
             />
-            <FeatureTile icon="lesson" title="Lessons" detail="From your mistakes" color={theme.feature.lessons} onPress={go('/train/lessons')} />
-            <FeatureTile icon="puzzle" title="Puzzles" detail="Fresh, at your level" color={theme.feature.puzzles} onPress={go('/train/puzzles')} />
-            <FeatureTile icon="opening" title="Openings" detail="Start games strong" color={theme.feature.openings} onPress={go('/train/openings')} />
-            <FeatureTile icon="endgame" title="Endgames" detail="Finish what you win" color={theme.feature.endgames} onPress={go('/train/endgames')} />
-            <FeatureTile icon="play" title="Play the bot" detail="Any level or speed" color={theme.feature.play} onPress={go('/play')} />
+          ) : (
+            <PositionRow
+              scene={HANGING}
+              title="Review a game"
+              detail={games.length > 0 ? 'Pick one of yours' : 'Bring in your games first'}
+              onPress={go(games.length > 0 ? '/games' : '/accounts')}
+              testID="home-review"
+            />
+          )}
+
+          <Section title="Practise" />
+          <View style={styles.tiles}>
+            <SceneTile scene={lesson ?? HANGING} tone={theme.room.lessons} title="Lessons" detail="From your mistakes" onPress={go('/train/lessons')} />
+            <SceneTile scene={PUZZLE} tone={theme.room.puzzles} title="Puzzles" detail="Fresh, at your level" onPress={go('/train/puzzles')} />
+            <SceneTile scene={sceneOf('openings', openingScene(OPENINGS[0]))} tone={theme.room.openings} title="Openings" detail="Start games strong" onPress={go('/train/openings')} />
+            <SceneTile scene={sceneOf('endgames', endgameScene(ENDGAMES[0]))} tone={theme.room.endgames} title="Endgames" detail="Finish what you win" onPress={go('/train/endgames')} />
           </View>
+
+          <SceneTile scene={BOT} tone={theme.room.play} wide title="Play the bot" detail="Any level or speed" onPress={go('/play')} />
         </View>
       </ScrollView>
       {/* Keeps scrolled content out from behind the clock and camera. */}
@@ -170,9 +232,14 @@ const styles = StyleSheet.create({
   hero: { width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center', paddingHorizontal: space.lg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stage: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: space.lg },
-  fill: { flex: 1, paddingTop: space.xl },
-  rocket: { width: '38%', alignItems: 'center' },
-  column: { width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center', padding: space.lg, gap: space.lg, marginTop: -OVERLAP },
-  mission: { backgroundColor: theme.sky.card, borderWidth: 1, borderColor: theme.sky.cardEdge },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  fill: { flex: 1 },
+  hello: { paddingTop: space.xxl },
+  source: { marginBottom: space.md },
+  goal: { marginTop: space.xs },
+  rocket: { width: '32%', alignItems: 'center' },
+  column: { width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center', paddingHorizontal: space.lg, gap: space.md, marginTop: -OVERLAP },
+  mission: { padding: 0, gap: 0, overflow: 'hidden' },
+  words: { padding: space.lg, gap: space.xs },
+  start: { marginTop: space.md },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: space.lg, marginBottom: space.xs },
 });

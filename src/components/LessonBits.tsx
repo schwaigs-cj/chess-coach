@@ -99,7 +99,7 @@ export function Burst() {
             position: 'absolute',
             width: s.size,
             height: s.size,
-            borderRadius: 2,
+            borderRadius: radius.sm,
             backgroundColor: s.color,
             opacity: progress.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 0] }),
             transform: [

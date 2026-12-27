@@ -137,7 +137,7 @@ function Demo({ step, size: boardSize }: { step: TourStep; size: number }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.ink },
+  screen: { flex: 1, backgroundColor: theme.bg },
   top: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg },
   bars: { flex: 1, flexDirection: 'row', gap: space.xs },
   bar: { flex: 1, height: size.edge, borderRadius: radius.pill, backgroundColor: theme.sky.track },

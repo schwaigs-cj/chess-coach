@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import {
   gamesUntilFirst,
@@ -10,6 +9,9 @@ import {
 } from '../lib/coach/deepAnalysis';
 import { supabase } from '../lib/supabase';
 import { theme } from '../lib/theme';
+import { Card } from './Card';
+import { TextLink } from './TextLink';
+import { Txt } from './Txt';
 
 type Props = { games: number; payload: unknown };
 type Refresh = ReturnType<typeof refreshStatus>;
@@ -62,18 +64,20 @@ export function DeepAnalysis({ games, payload }: Props) {
 
   const waiting = gamesUntilFirst(games);
   const link = (label: string) => (
-    <Pressable onPress={ask} disabled={status === 'asking'} accessibilityRole="button">
-      <Text style={styles.link}>{status === 'asking' ? 'The AI coach is studying your games…' : label}</Text>
-    </Pressable>
+    <TextLink
+      title={status === 'asking' ? 'The AI coach is studying your games…' : label}
+      onPress={ask}
+      disabled={status === 'asking'}
+    />
   );
 
   return (
-    <View style={styles.note} testID="deep-analysis">
-      <Text style={styles.label}>AI coach · deep analysis</Text>
+    <Card testID="deep-analysis">
+      <Txt variant="heading">What the AI coach sees</Txt>
       {saved ? (
         <>
-          <Text style={styles.text}>{saved.text}</Text>
-          <Text style={styles.dim}>
+          <Txt>{saved.text}</Txt>
+          <Txt variant="small" color={theme.textDim}>
             Based on {plural(saved.games, 'game')}, {new Date(saved.createdAt).toLocaleDateString()}.{' '}
             {refresh?.ready
               ? ''
@@ -82,24 +86,17 @@ export function DeepAnalysis({ games, payload }: Props) {
                 : refresh
                   ? `Can be refreshed in ${plural(refresh.daysLeft, 'day')}.`
                   : ''}
-          </Text>
+          </Txt>
           {refresh?.ready && link('Refresh with your new games')}
         </>
       ) : waiting > 0 ? (
-        <Text style={styles.dim}>Available once {plural(waiting, 'more game')} has been analysed.</Text>
+        <Txt color={theme.textDim}>
+          Ready once {plural(waiting, 'more game')} {waiting === 1 ? 'has' : 'have'} been analysed.
+        </Txt>
       ) : (
         link('Get your deep analysis')
       )}
-      {error && <Text style={styles.error}>{error}</Text>}
-    </View>
+      {error && <Txt color={theme.danger}>{error}</Txt>}
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  note: { borderLeftWidth: 3, borderLeftColor: theme.accent, paddingLeft: 12, gap: 6 },
-  label: { color: theme.accent, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
-  text: { color: theme.text, fontSize: 15, lineHeight: 22 },
-  dim: { color: theme.textDim, fontSize: 13, lineHeight: 19 },
-  link: { color: theme.accent, fontSize: 14, fontWeight: '700' },
-  error: { color: theme.danger, fontSize: 14 },
-});

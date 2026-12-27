@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Chess } from 'chess.js';
 import type { Arrow } from '../../../components/BoardArrows';
 import { Button } from '../../../components/Button';
 import { Chessboard, type BoardMove } from '../../../components/Chessboard';
+import { CoachBubble } from '../../../components/CoachBubble';
+import { StepBar } from '../../../components/LessonBits';
+import { BoardScreen, Column, Empty } from '../../../components/Screen';
+import { Txt } from '../../../components/Txt';
 import { useCoachData } from '../../../lib/coach/useCoachData';
 import { nextOpening, OPENINGS, openingOrder, type OpeningLine } from '../../../lib/openings/library';
 import { logActivity } from '../../../lib/train/log';
 import { recordReview } from '../../../lib/train/srs';
-import { theme } from '../../../lib/theme';
+import { size as sizes, space, theme } from '../../../lib/theme';
 
 const REPLY_MS = 500;
 
@@ -25,7 +29,7 @@ export default function OpeningDrillScreen() {
 function OpeningDrill({ id, next }: { id: string; next?: OpeningLine }) {
   const line = OPENINGS.find((o) => o.id === id);
   const { width, height } = useWindowDimensions();
-  const size = Math.floor(Math.max(240, Math.min(width - 24, height - 360, 560)) / 8) * 8;
+  const size = Math.floor(Math.max(240, Math.min(width - 2 * space.md, height - 400, sizes.column)) / 8) * 8;
 
   // Every position and move of the line, worked out once.
   const steps = useMemo(() => {
@@ -74,9 +78,9 @@ function OpeningDrill({ id, next }: { id: string; next?: OpeningLine }) {
 
   if (!line) {
     return (
-      <View style={styles.screen}>
-        <Text style={styles.body}>That opening isn’t in the library.</Text>
-      </View>
+      <Empty title="No such opening" text="That line isn’t in the library.">
+        <Button title="See all openings" onPress={() => router.replace('/train/openings')} />
+      </Empty>
     );
   }
 
@@ -106,19 +110,22 @@ function OpeningDrill({ id, next }: { id: string; next?: OpeningLine }) {
         ? 'Perfect. It will come back for review in a few days.'
         : `Done, with ${slips.current} slip${slips.current === 1 ? '' : 's'}. It will come back later today.`
     : !mine
-      ? '…'
+      ? 'They’re replying…'
       : wrong
         ? `The line continues ${moveNumber} ${step.san}. Play it to carry on.`
         : mode === 'learn'
           ? `Play ${moveNumber} ${step.san}.`
           : 'Your move. What does the line play here?';
 
+  const good = finished && (mode === 'learn' || slips.current === 0);
+
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    <BoardScreen>
       <Stack.Screen options={{ title: line.name }} />
-      <View style={{ width: size, gap: 4 }}>
-        <Text style={styles.idea}>{line.idea}</Text>
-      </View>
+      <Column>
+        <Txt color={theme.textDim}>{line.idea}</Txt>
+        <StepBar total={Math.ceil(steps.length / 2)} done={finished ? Math.ceil(steps.length / 2) : Math.floor(ply / 2)} />
+      </Column>
       <Chessboard
         fen={fen}
         size={size}
@@ -129,19 +136,18 @@ function OpeningDrill({ id, next }: { id: string; next?: OpeningLine }) {
         onMove={onMove}
         hints={hints}
       />
-      <View style={[styles.panel, { width: size }]}>
-        <Text style={styles.dim}>
-          {mode === 'learn' ? 'Learning' : 'From memory'} · move {Math.min(Math.floor(ply / 2) + 1, Math.ceil(steps.length / 2))} of{' '}
-          {Math.ceil(steps.length / 2)}
-        </Text>
-        <Text style={[styles.message, wrong && !finished && styles.bad]} testID="opening-status">
-          {message}
-        </Text>
+      <Column>
+        <CoachBubble text={message} tone={wrong && !finished ? 'incorrect' : good ? 'correct' : 'neutral'} testID="opening-status" />
         {finished ? (
           <>
-            <Button title={mode === 'learn' ? 'Test me' : 'Again from memory'} onPress={() => restart('test')} />
-            {next && <NextButton next={next} primary={mode === 'test'} />}
-            <Button title="Back to openings" variant="secondary" onPress={() => router.back()} />
+            {mode === 'test' && next && <NextButton next={next} primary />}
+            <Button
+              title={mode === 'learn' ? 'Test me' : 'Again from memory'}
+              variant={mode === 'test' && next ? 'secondary' : 'primary'}
+              onPress={() => restart('test')}
+            />
+            {mode === 'learn' && next && <NextButton next={next} />}
+            <Button title="Back to openings" variant="quiet" onPress={() => router.back()} />
           </>
         ) : (
           <>
@@ -153,8 +159,8 @@ function OpeningDrill({ id, next }: { id: string; next?: OpeningLine }) {
             {next && <NextButton next={next} />}
           </>
         )}
-      </View>
-    </ScrollView>
+      </Column>
+    </BoardScreen>
   );
 }
 
@@ -162,19 +168,9 @@ function OpeningDrill({ id, next }: { id: string; next?: OpeningLine }) {
 function NextButton({ next, primary }: { next: OpeningLine; primary?: boolean }) {
   return (
     <Button
-      title={`Next: ${next.name}`}
-      variant={primary ? 'primary' : 'secondary'}
+      title={primary ? 'Next opening' : 'Skip to the next opening'}
+      variant={primary ? 'primary' : 'quiet'}
       onPress={() => router.replace(`/train/opening/${next.id}`)}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 12, gap: 10 },
-  panel: { gap: 10 },
-  idea: { color: theme.textDim, fontSize: 14, lineHeight: 20 },
-  body: { color: theme.text, fontSize: 15 },
-  dim: { color: theme.textDim, fontSize: 13 },
-  message: { color: theme.text, fontSize: 17, fontWeight: '700', lineHeight: 23 },
-  bad: { color: theme.danger },
-});

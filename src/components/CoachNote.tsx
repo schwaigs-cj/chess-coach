@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { coachError } from '../lib/coach/deepAnalysis';
 import { supabase } from '../lib/supabase';
-import { size, space, theme } from '../lib/theme';
+import { space, theme } from '../lib/theme';
 import { Chip } from './Chip';
 import { Txt } from './Txt';
 
@@ -51,6 +51,6 @@ export function CoachNote({ kind, payload }: Props) {
 }
 
 const styles = StyleSheet.create({
-  note: { borderLeftWidth: size.edge, borderLeftColor: theme.accent, paddingLeft: space.md, gap: space.xs },
+  note: { gap: space.xs },
   row: { flexDirection: 'row' },
 });

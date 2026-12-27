@@ -1,79 +1,102 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button } from '../components/Button';
-import { DeepAnalysis } from '../components/DeepAnalysis';
 import { AnalyseButtons } from '../components/AnalyseButtons';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { DeepAnalysis } from '../components/DeepAnalysis';
+import { Meter } from '../components/LessonBits';
+import { MiniBoard } from '../components/MiniBoard';
+import { Empty, Screen, Section } from '../components/Screen';
+import { Stats } from '../components/Stats';
+import { Txt } from '../components/Txt';
 import { LEAK_INFO, summarise } from '../lib/coach/advice';
-import { BAND_GOAL, BAND_LABEL } from '../lib/coach/level';
-import type { Leak } from '../lib/coach/profile';
+import type { Leak, OpeningStat } from '../lib/coach/profile';
 import { useCoachData } from '../lib/coach/useCoachData';
-import { theme } from '../lib/theme';
+import { leakScene, type Scene } from '../lib/scenes/scenes';
+import { size, space, theme } from '../lib/theme';
 
-function Bar({ value, color = theme.accent }: { value: number; color?: string }) {
-  return (
-    <View style={styles.track}>
-      <View style={[styles.fill, { width: `${Math.max(2, Math.min(100, value))}%`, backgroundColor: color }]} />
-    </View>
-  );
-}
+const times = (n: number) => (n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`);
 
-function LeakCard({ leak, rank }: { leak: Leak; rank: number }) {
+/** A habit that costs games, with the worst time it happened on the board. */
+function LeakCard({ leak, scene }: { leak: Leak; scene: Scene | null }) {
   const info = LEAK_INFO[leak.key];
   return (
-    <View style={styles.card} testID="leak">
-      <Text style={styles.cardTitle}>
-        {rank}. {info.title}
-      </Text>
-      <Text style={styles.dim}>
-        {leak.count} times · {Math.round(leak.share * 100)}% of the ground you give away
-      </Text>
-      <Bar value={leak.share * 100} color={theme.danger} />
-      <Text style={styles.body}>{info.what}</Text>
-      <Text style={styles.body}>{info.fix}</Text>
+    <Card testID="leak">
       <View style={styles.row}>
-        <View style={styles.cell}>
+        {scene && <MiniBoard scene={scene} width={size.thumb} />}
+        <View style={styles.fill}>
+          <Txt variant="heading">{info.title}</Txt>
+          <Txt variant="small" color={theme.textDim}>
+            {times(leak.count)}, {Math.round(leak.share * 100)}% of what you give away
+          </Txt>
+          <View style={styles.meter}>
+            <Meter value={leak.share} color={theme.blunder} />
+          </View>
+        </View>
+      </View>
+      <Txt>{info.what}</Txt>
+      <Txt color={theme.textDim}>{info.fix}</Txt>
+      <View style={styles.actions}>
+        <View style={styles.fill}>
           <Button
-            title="Learn from your own"
+            title="Lessons"
             variant="secondary"
             onPress={() => router.push({ pathname: '/train/lessons', params: { leak: leak.key } })}
           />
         </View>
         {info.theme && (
-          <View style={styles.cell}>
+          <View style={styles.fill}>
             <Button
-              title="Fresh puzzles"
+              title="Puzzles"
               variant="secondary"
               onPress={() => router.push({ pathname: '/train/puzzles', params: { theme: info.theme } })}
             />
           </View>
         )}
       </View>
+    </Card>
+  );
+}
+
+function OpeningLineStat({ opening: o }: { opening: OpeningStat }) {
+  return (
+    <View>
+      <Txt variant="heading">
+        {o.name} as {o.color === 'w' ? 'White' : 'Black'}
+      </Txt>
+      <Txt variant="small" color={theme.textDim}>
+        {o.games} games, scoring {o.score.toFixed(0)}%. {o.winAfterOpening.toFixed(0)}% winning chances after move 10.
+      </Txt>
     </View>
   );
 }
 
 export default function Insights() {
   const { loading, games, analyses, profile, level, queue } = useCoachData();
-  if (loading) return <View style={styles.screen} />;
+  if (loading) return <View />;
 
   const unanalysed = games.length - analyses.size;
 
   if (!profile) {
     return (
-      <View style={[styles.screen, styles.empty]}>
-        <Text style={styles.body}>
-          {games.length === 0
-            ? 'Link your Chess.com or Lichess account and the coach will find what is costing you games.'
+      <Empty
+        title="What’s costing you games?"
+        text={
+          games.length === 0
+            ? 'Link your Chess.com or Lichess account and the coach will find out.'
             : queue.remaining > 0
-              ? `Analysing your games… ${queue.finished} of ${queue.finished + queue.remaining} done.`
-              : 'Your games are imported but not analysed yet.'}
-        </Text>
+              ? `Studying your games: ${queue.finished} of ${queue.finished + queue.remaining} done.`
+              : 'Your games are here. Once they’re analysed, this page shows the habits behind your losses.'
+        }
+      >
         {games.length === 0 ? (
           <Button title="Link an account" onPress={() => router.push('/accounts')} />
         ) : queue.remaining === 0 ? (
           <AnalyseButtons games={games} unanalysed={unanalysed} started={analyses.size > 0} />
-        ) : null}
-      </View>
+        ) : (
+          <Meter value={queue.finished / (queue.finished + queue.remaining)} />
+        )}
+      </Empty>
     );
   }
 
@@ -83,133 +106,111 @@ export default function Insights() {
   const { chances, converted } = profile.conversion;
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <View style={styles.column}>
-        <View style={styles.card}>
-          {level && (
-            <Text style={styles.dim}>
-              {BAND_LABEL[level.band]} · {BAND_GOAL[level.band]}
-            </Text>
-          )}
-          <View style={styles.stats}>
-            <View style={styles.stat}>
-              <Text style={styles.statValue} testID="stat-accuracy">{profile.accuracy.toFixed(0)}%</Text>
-              <Text style={styles.dim}>accuracy</Text>
+    <Screen>
+      <Stats
+        stats={[
+          { value: `${profile.accuracy.toFixed(0)}%`, label: 'accuracy', testID: 'stat-accuracy' },
+          { value: profile.blundersPerGame.toFixed(1), label: 'blunders a game' },
+          { value: profile.games, label: 'games studied' },
+        ]}
+      />
+      <Txt testID="summary">{summarise(profile, level?.band ?? null)}</Txt>
+      <DeepAnalysis
+        games={profile.games}
+        payload={{ profile: { ...profile, leaks: profile.leaks.map(({ examples, ...l }) => l) }, level }}
+      />
+
+      {queue.remaining > 0 ? (
+        <Txt variant="small" color={theme.textDim}>
+          Still studying: {queue.finished} of {queue.finished + queue.remaining} done. These numbers update as it goes.
+        </Txt>
+      ) : (
+        <AnalyseButtons games={games} unanalysed={unanalysed} started variant="secondary" />
+      )}
+
+      <Section title="Your biggest leaks" note="The habits that cost you most, worst first." />
+      {profile.leaks.length === 0 ? (
+        <Txt>No mistakes or blunders found in the analysed games.</Txt>
+      ) : (
+        profile.leaks.slice(0, 5).map((leak) => <LeakCard key={leak.key} leak={leak} scene={leakScene(leak, games, analyses)} />)
+      )}
+
+      <Section title="Accuracy by phase" />
+      <Card>
+        {phases.map((phase) => (
+          <View key={phase} style={styles.phase}>
+            <View style={styles.between}>
+              <Txt>{phase[0].toUpperCase() + phase.slice(1)}</Txt>
+              <Txt variant="label">{profile.phases[phase].accuracy.toFixed(0)}%</Txt>
             </View>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{profile.blundersPerGame.toFixed(1)}</Text>
-              <Text style={styles.dim}>blunders a game</Text>
-            </View>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{profile.games}</Text>
-              <Text style={styles.dim}>games analysed</Text>
-            </View>
+            <Meter value={profile.phases[phase].accuracy / 100} />
           </View>
-          <Text style={styles.body} testID="summary">{summarise(profile, level?.band ?? null)}</Text>
-          <DeepAnalysis
-            games={profile.games}
-            payload={{ profile: { ...profile, leaks: profile.leaks.map(({ examples, ...l }) => l) }, level }}
-          />
-        </View>
+        ))}
+      </Card>
 
-        {queue.remaining > 0 ? (
-          <Text style={styles.dim}>
-            Still analysing: {queue.finished} of {queue.finished + queue.remaining} done. These numbers update as it goes.
-          </Text>
-        ) : (
-          <AnalyseButtons games={games} unanalysed={unanalysed} started variant="secondary" />
+      {profile.openings.length > 0 && (
+        <>
+          <Section title="Openings" />
+          <Card>
+            <Txt variant="label" color={theme.textDim}>
+              Where you come out worst
+            </Txt>
+            {weakOpenings.map((o) => (
+              <OpeningLineStat key={o.color + o.name} opening={o} />
+            ))}
+            {strongOpenings.length > 0 && (
+              <Txt variant="label" color={theme.textDim}>
+                And best
+              </Txt>
+            )}
+            {strongOpenings.map((o) => (
+              <OpeningLineStat key={o.color + o.name} opening={o} />
+            ))}
+            <Button title="Train your openings" variant="secondary" onPress={() => router.push('/train/openings')} />
+          </Card>
+        </>
+      )}
+
+      <Section title="Finishing and focus" />
+      <Card>
+        {chances > 0 && (
+          <Txt>
+            You won {converted} of the {chances} games where you had a winning position.
+          </Txt>
         )}
-
-        <Text style={styles.heading}>Your biggest leaks</Text>
-        {profile.leaks.length === 0 ? (
-          <Text style={styles.body}>No mistakes or blunders found in the analysed games.</Text>
-        ) : (
-          profile.leaks.slice(0, 5).map((leak, i) => <LeakCard key={leak.key} leak={leak} rank={i + 1} />)
+        {profile.endgames.games > 0 && (
+          <Txt>
+            Games reaching an endgame: {profile.endgames.games}, scoring {profile.endgames.score.toFixed(0)}%.
+          </Txt>
         )}
-
-        <Text style={styles.heading}>Accuracy by phase</Text>
-        <View style={styles.card}>
-          {phases.map((phase) => (
-            <View key={phase} style={styles.phase}>
-              <View style={styles.between}>
-                <Text style={styles.body}>{phase[0].toUpperCase() + phase.slice(1)}</Text>
-                <Text style={styles.body}>{profile.phases[phase].accuracy.toFixed(0)}%</Text>
-              </View>
-              <Bar value={profile.phases[phase].accuracy} />
-            </View>
-          ))}
-        </View>
-
-        {profile.openings.length > 0 && (
-          <>
-            <Text style={styles.heading}>Openings</Text>
-            <View style={styles.card}>
-              <Text style={styles.dim}>Where you come out of the opening worst</Text>
-              {weakOpenings.map((o) => (
-                <Text key={o.color + o.name} style={styles.body}>
-                  {o.name} as {o.color === 'w' ? 'White' : 'Black'} · {o.games} games · scoring {o.score.toFixed(0)}% ·{' '}
-                  {o.winAfterOpening.toFixed(0)}% winning chances after move 10
-                </Text>
-              ))}
-              {strongOpenings.length > 0 && <Text style={styles.dim}>And best</Text>}
-              {strongOpenings.map((o) => (
-                <Text key={o.color + o.name} style={styles.body}>
-                  {o.name} as {o.color === 'w' ? 'White' : 'Black'} · {o.games} games · scoring {o.score.toFixed(0)}% ·{' '}
-                  {o.winAfterOpening.toFixed(0)}% winning chances after move 10
-                </Text>
-              ))}
-              <Button title="Train your openings" variant="secondary" onPress={() => router.push('/train/openings')} />
-            </View>
-          </>
+        {profile.tilt && (
+          <Txt>
+            Straight after a loss you score {profile.tilt.afterLossScore.toFixed(0)}%, against{' '}
+            {profile.tilt.otherScore.toFixed(0)}% otherwise ({profile.tilt.afterLoss} such games).
+            {profile.tilt.afterLossScore + 8 < profile.tilt.otherScore ? ' Take a break after a loss.' : ''}
+          </Txt>
         )}
+        {!profile.hasClockData && (
+          <Txt variant="small" color={theme.textDim}>
+            These games carry no clock data, so time management isn’t assessed.
+          </Txt>
+        )}
+        <Button title="Practise endgames" variant="secondary" onPress={() => router.push('/train/endgames')} />
+      </Card>
 
-        <Text style={styles.heading}>Finishing and focus</Text>
-        <View style={styles.card}>
-          {chances > 0 && (
-            <Text style={styles.body}>
-              Winning positions converted: {converted} of {chances} ({Math.round((converted / chances) * 100)}%).
-            </Text>
-          )}
-          {profile.endgames.games > 0 && (
-            <Text style={styles.body}>
-              Games reaching an endgame: {profile.endgames.games}, scoring {profile.endgames.score.toFixed(0)}%.
-            </Text>
-          )}
-          {profile.tilt && (
-            <Text style={styles.body}>
-              Straight after a loss you score {profile.tilt.afterLossScore.toFixed(0)}%, against{' '}
-              {profile.tilt.otherScore.toFixed(0)}% otherwise ({profile.tilt.afterLoss} such games).
-              {profile.tilt.afterLossScore + 8 < profile.tilt.otherScore ? ' Take a break after a loss.' : ''}
-            </Text>
-          )}
-          {!profile.hasClockData && (
-            <Text style={styles.dim}>These games carry no clock data, so time management isn’t assessed.</Text>
-          )}
-          <Button title="Practise endgames" variant="secondary" onPress={() => router.push('/train/endgames')} />
-        </View>
-
+      <View style={styles.plan}>
         <Button title="See your study plan" onPress={() => router.push('/plan')} />
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 16 },
-  empty: { gap: 16, paddingTop: 48, maxWidth: 420, alignSelf: 'center' },
-  column: { width: '100%', maxWidth: 560, gap: 14 },
-  heading: { color: theme.text, fontSize: 20, fontWeight: '800', marginTop: 8 },
-  card: { backgroundColor: theme.panel, borderRadius: 12, padding: 16, gap: 10 },
-  cardTitle: { color: theme.text, fontSize: 17, fontWeight: '800' },
-  body: { color: theme.text, fontSize: 15, lineHeight: 22 },
-  dim: { color: theme.textDim, fontSize: 13, lineHeight: 19 },
-  stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, alignItems: 'center' },
-  statValue: { color: theme.text, fontSize: 28, fontWeight: '800' },
-  track: { height: 8, borderRadius: 4, backgroundColor: theme.surface, overflow: 'hidden' },
-  fill: { height: 8 },
-  phase: { gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  actions: { flexDirection: 'row', gap: space.md },
+  fill: { flex: 1 },
+  meter: { marginTop: space.sm },
+  phase: { gap: space.xs },
   between: { flexDirection: 'row', justifyContent: 'space-between' },
-  row: { flexDirection: 'row', gap: 10 },
-  cell: { flex: 1 },
+  plan: { marginTop: space.md },
 });

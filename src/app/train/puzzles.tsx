@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { Chip } from '../../components/Chip';
 import { CoachBubble } from '../../components/CoachBubble';
 import { PuzzleBoard } from '../../components/PuzzleBoard';
+import { BoardScreen } from '../../components/Screen';
 import { Txt } from '../../components/Txt';
 import { useCoachData } from '../../lib/coach/useCoachData';
 import { difficultyFor, fetchPuzzle, THEMES, type Puzzle } from '../../lib/train/lichessPuzzles';
@@ -47,7 +48,7 @@ export default function Puzzles() {
   }, [loading, theme, load]);
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    <BoardScreen>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={styles.chipRow}>
         {THEMES.map((t) => (
           <Chip key={t.key} title={t.label} on={t.key === theme} onPress={() => setTheme(t.key)} />
@@ -81,7 +82,7 @@ export default function Puzzles() {
               <>
                 <Button title="Next puzzle" onPress={() => load(theme)} testID="next-puzzle" />
                 <Txt variant="small" color={colors.textDim} center testID="puzzle-meta">
-                  {tally.solved} of {tally.seen} solved first try · this one is rated {puzzle.rating}
+                  {tally.solved} of {tally.seen} solved first try. This one is rated {puzzle.rating}.
                 </Txt>
               </>
             )}
@@ -97,12 +98,11 @@ export default function Puzzles() {
           </View>
         </>
       )}
-    </ScrollView>
+    </BoardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: space.md, gap: space.lg },
   chips: { flexGrow: 0, maxWidth: '100%' },
   chipRow: { gap: space.sm },
   after: { width: '100%', maxWidth: size.column, gap: space.md },

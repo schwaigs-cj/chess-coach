@@ -214,7 +214,7 @@ function Clean({ game, analysis, say }: { game: ImportedGame; analysis: GameAnal
             </View>
             <Card>
               <Txt variant="label" color={theme.correct}>
-                {highlights.length > 1 ? `Your best moves · ${at + 1} of ${highlights.length}` : 'Your best move'}
+                {highlights.length > 1 ? `Your best moves, ${at + 1} of ${highlights.length}` : 'Your best move'}
               </Txt>
               <Txt variant="heading">{shown.text}</Txt>
               {highlights.length > 1 && (

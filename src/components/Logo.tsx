@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
-import { size as sizes, theme } from '../lib/theme';
+import { font, size as sizes, theme } from '../lib/theme';
 
 // The mark: a pawn taking off like a rocket. The geometry is the same as
 // scripts/make-icons.mjs, which builds the icon files; keep the two in step.
@@ -38,7 +38,7 @@ export function Logo({ size = 30 }: MarkProps) {
   return (
     <View style={styles.row} accessibilityRole="header" accessibilityLabel="Blunder Buster">
       <Mark size={size} />
-      <Text style={[styles.word, { fontSize: size * 0.62 }]}>
+      <Text style={[styles.word, { fontSize: size * 0.68 }]}>
         Blunder <Text style={styles.buster}>Buster</Text>
       </Text>
     </View>
@@ -64,6 +64,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   home: { width: sizes.tap, height: sizes.tap, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.5 },
-  word: { color: theme.text, fontWeight: '800', letterSpacing: -0.3 },
+  word: { color: theme.text, fontFamily: font.heavy },
   buster: { color: theme.accent },
 });

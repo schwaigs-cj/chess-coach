@@ -1,23 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import type { Color } from 'chess.js';
-import { Button } from '../components/Button';
+import { Button, IconButton } from '../components/Button';
+import { Chip } from '../components/Chip';
 import { GameVsBot, type TimeControl } from '../components/GameVsBot';
+import { Txt } from '../components/Txt';
 import { levelOf } from '../lib/coach/level';
 import { getAllGames } from '../lib/gameStore';
 import { loadAccounts } from '../lib/import';
 import { loadPlacement } from '../lib/placement';
 import { logActivity } from '../lib/train/log';
-import { theme } from '../lib/theme';
+import { size, space, theme } from '../lib/theme';
 
 // The standard online time controls: minutes + seconds added per move.
 const TIME_CONTROLS: { label: string; value: TimeControl | undefined }[] = [
   { label: '1 min', value: { minutes: 1, increment: 0 } },
   { label: '3 min', value: { minutes: 3, increment: 0 } },
-  { label: '3 | 2', value: { minutes: 3, increment: 2 } },
+  { label: '3 + 2', value: { minutes: 3, increment: 2 } },
   { label: '5 min', value: { minutes: 5, increment: 0 } },
   { label: '10 min', value: { minutes: 10, increment: 0 } },
-  { label: '15 | 10', value: { minutes: 15, increment: 10 } },
+  { label: '15 + 10', value: { minutes: 15, increment: 10 } },
   { label: '30 min', value: { minutes: 30, increment: 0 } },
   { label: 'No clock', value: undefined },
 ];
@@ -63,64 +65,40 @@ export default function Play() {
         onGameOver={() => logActivity('game-played')}
       />
       <View style={styles.controls}>
+        <View style={styles.level}>
+          <View style={styles.fill}>
+            <Txt variant="heading">Bot level {level}</Txt>
+            <Txt variant="small" color={theme.textDim}>
+              Changing the setup starts a new game
+            </Txt>
+          </View>
+          <View style={styles.stepper}>
+            <IconButton filled icon="minus" label="Easier bot" onPress={() => step(-100)} disabled={level <= MIN_LEVEL} />
+          </View>
+          <View style={styles.stepper}>
+            <IconButton filled icon="plus" label="Stronger bot" onPress={() => step(100)} disabled={level >= MAX_LEVEL} />
+          </View>
+        </View>
+        <View style={styles.chips}>
+          <Chip title="White" on={color === 'w'} onPress={() => color !== 'w' && restart(() => setColor('w'))} />
+          <Chip title="Black" on={color === 'b'} onPress={() => color !== 'b' && restart(() => setColor('b'))} />
+        </View>
         <View style={styles.chips}>
           {TIME_CONTROLS.map((option, i) => (
-            <Pressable
-              key={option.label}
-              onPress={() => i !== time && restart(() => setTime(i))}
-              style={[styles.chip, i === time && styles.chipOn]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: i === time }}
-            >
-              <Text style={[styles.chipText, i === time && styles.chipTextOn]}>{option.label}</Text>
-            </Pressable>
+            <Chip key={option.label} title={option.label} on={i === time} onPress={() => i !== time && restart(() => setTime(i))} />
           ))}
         </View>
-        <View style={styles.level}>
-          <Pressable onPress={() => step(-100)} style={styles.stepper} accessibilityLabel="Easier bot">
-            <Text style={styles.stepperText}>−</Text>
-          </Pressable>
-          <Text style={styles.levelText}>Bot level {level}</Text>
-          <Pressable onPress={() => step(100)} style={styles.stepper} accessibilityLabel="Stronger bot">
-            <Text style={styles.stepperText}>+</Text>
-          </Pressable>
-        </View>
-        <View style={styles.row}>
-          <View style={styles.cell}>
-            <Button
-              title={`Play as ${color === 'w' ? 'Black' : 'White'}`}
-              variant="secondary"
-              onPress={() => restart(() => setColor((c) => (c === 'w' ? 'b' : 'w')))}
-            />
-          </View>
-          <View style={styles.cell}>
-            <Button title="New game" variant="secondary" onPress={() => restart()} />
-          </View>
-        </View>
+        <Button title="New game" variant="secondary" onPress={() => restart()} />
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 12, gap: 12 },
-  controls: { width: '100%', maxWidth: 600, gap: 10 },
-  level: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  levelText: { color: theme.text, fontSize: 16, fontWeight: '700' },
-  stepper: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: theme.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperText: { color: theme.text, fontSize: 22, fontWeight: '700' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  chip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: theme.surface },
-  chipOn: { backgroundColor: theme.accent },
-  chipText: { color: theme.textDim, fontSize: 14, fontWeight: '700' },
-  chipTextOn: { color: theme.accentText },
-  row: { flexDirection: 'row', gap: 10 },
-  cell: { flex: 1 },
+  screen: { alignItems: 'center', paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.xl },
+  controls: { width: '100%', maxWidth: size.column, gap: space.lg },
+  level: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  fill: { flex: 1 },
+  stepper: { width: size.button, flexDirection: 'row' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Chess, type Color, type Square } from 'chess.js';
 import { Button } from './Button';
 import { Chessboard, type BoardMove } from './Chessboard';
+import { Txt } from './Txt';
 import { createEngine } from '../lib/engine';
 import type { GameResult } from '../lib/placement';
-import { theme } from '../lib/theme';
+import { radius, size as sizes, space, theme } from '../lib/theme';
 
 export type TimeControl = { minutes: number; increment: number };
 
@@ -52,7 +53,7 @@ export function GameVsBot({
   onPosition,
 }: Props) {
   const { width, height } = useWindowDimensions();
-  const boardSize = Math.floor(Math.max(240, Math.min(width - 24, height - reservedHeight, 600)) / 8) * 8;
+  const boardSize = Math.floor(Math.max(240, Math.min(width - 2 * space.md, height - reservedHeight, 600)) / 8) * 8;
   const botColor: Color = playerColor === 'w' ? 'b' : 'w';
 
   const engine = useMemo(() => createEngine(), []);
@@ -232,15 +233,19 @@ export function GameVsBot({
     const running = timed && !over && clock.current.since > 0 && chess.turn() === color;
     return (
       <View style={[styles.sideRow, { width: boardSize }]}>
-        <Text style={styles.side}>{label}</Text>
+        <Txt variant="label" color={running ? theme.text : theme.textDim}>
+          {label}
+        </Txt>
         {timed && (
           <View style={[styles.clock, running && styles.clockRunning, left < 20_000 && running && styles.clockLow]}>
-            <Text
-              style={[styles.clockText, running && styles.clockTextRunning]}
+            <Txt
+              variant="title"
+              color={!running ? theme.textDim : left < 20_000 ? theme.text : theme.accentText}
+              style={styles.clockText}
               testID={`clock-${color === playerColor ? 'you' : 'bot'}`}
             >
               {formatClock(left)}
-            </Text>
+            </Txt>
           </View>
         )}
       </View>
@@ -249,7 +254,7 @@ export function GameVsBot({
 
   return (
     <View style={styles.wrap}>
-      {sideRow(botLabel ?? `Bot · about ${botElo}`, botColor)}
+      {sideRow(botLabel ?? `Bot, about ${botElo}`, botColor)}
       <Chessboard
         fen={fen}
         size={boardSize}
@@ -261,14 +266,14 @@ export function GameVsBot({
         premove={premove}
         onPremove={setPremove}
       />
-      {sideRow(`You · ${playerColor === 'w' ? 'White' : 'Black'}`, playerColor)}
+      {sideRow(`You, ${playerColor === 'w' ? 'White' : 'Black'}`, playerColor)}
       <View style={[styles.panel, { width: boardSize }]}>
-        <Text style={styles.status} testID="status">
+        <Txt variant="coach" testID="status">
           {status}
-        </Text>
-        <Text style={styles.moves} testID="moves" numberOfLines={3} ellipsizeMode="head">
+        </Txt>
+        <Txt color={theme.textDim} testID="moves" numberOfLines={3} ellipsizeMode="head">
           {moveText || 'No moves yet.'}
-        </Text>
+        </Txt>
         {!over && (
           <View style={styles.actions}>
             {!rated && !timed && (
@@ -292,17 +297,13 @@ export function GameVsBot({
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 8 },
-  sideRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 34 },
-  side: { color: theme.textDim, fontSize: 14, fontWeight: '600' },
-  clock: { backgroundColor: theme.panel, borderRadius: 6, paddingVertical: 5, paddingHorizontal: 12, minWidth: 84, alignItems: 'flex-end' },
+  wrap: { alignItems: 'center', gap: space.sm },
+  sideRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: sizes.tap },
+  clock: { backgroundColor: theme.panel, borderRadius: radius.sm, paddingVertical: space.xs, paddingHorizontal: space.md, minWidth: sizes.clock, alignItems: 'flex-end' },
   clockRunning: { backgroundColor: theme.text },
-  clockLow: { backgroundColor: '#f0b9b1' },
-  clockText: { color: theme.textDim, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  clockTextRunning: { color: theme.panel },
-  panel: { gap: 10, marginTop: 4 },
-  status: { color: theme.text, fontSize: 18, fontWeight: '700' },
-  moves: { color: theme.textDim, fontSize: 15, lineHeight: 22 },
-  actions: { flexDirection: 'row', gap: 10 },
+  clockLow: { backgroundColor: theme.tint.incorrect },
+  clockText: { fontVariant: ['tabular-nums'] },
+  panel: { gap: space.md },
+  actions: { flexDirection: 'row', gap: space.md },
   action: { flex: 1 },
 });

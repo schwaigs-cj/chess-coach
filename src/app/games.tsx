@@ -1,57 +1,53 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Button } from '../components/Button';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnalyseButtons } from '../components/AnalyseButtons';
+import { Button } from '../components/Button';
+import { Meter } from '../components/LessonBits';
+import { PositionRow } from '../components/PositionRow';
+import { Empty } from '../components/Screen';
+import { Txt } from '../components/Txt';
 import { analysisAvailable, cancelAnalysis, useAnalysisQueue } from '../lib/analysis/queue';
 import type { GameAnalysis } from '../lib/analysis/types';
 import { getAllAnalyses, getAllGames } from '../lib/gameStore';
-import { SOURCE_NAME, type ImportedGame } from '../lib/import';
-import { theme } from '../lib/theme';
+import type { ImportedGame } from '../lib/import';
+import { gameScene } from '../lib/scenes/scenes';
+import { size, space, theme } from '../lib/theme';
 
 const RESULT = {
-  win: { label: 'W', color: theme.accent },
-  loss: { label: 'L', color: theme.danger },
-  draw: { label: 'D', color: theme.textMuted },
+  win: { label: 'Won', color: theme.accent },
+  loss: { label: 'Lost', color: theme.blunder },
+  draw: { label: 'Draw', color: theme.textDim },
 } as const;
 
-const formatDate = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const thisYear = new Date().getFullYear();
+const formatDate = (ms: number) => {
+  const date = new Date(ms);
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: date.getFullYear() === thisYear ? undefined : 'numeric' });
+};
 
 function GameRow({ game, analysis }: { game: ImportedGame; analysis?: GameAnalysis }) {
   const slips = analysis ? analysis.counts[game.userColor].blunder + analysis.counts[game.userColor].mistake : 0;
   const result = RESULT[game.result];
   return (
-    <Pressable
-      onPress={() => router.push(`/game/${game.id}`)}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
-      accessibilityRole="button"
-      testID="game-row"
-    >
-      <View style={[styles.badge, { backgroundColor: result.color }]}>
-        <Text style={styles.badgeText}>{result.label}</Text>
-      </View>
-      <View style={styles.rowText}>
-        <Text style={styles.opponent} numberOfLines={1}>
-          vs {game.opponent}
-          {game.opponentRating ? ` (${game.opponentRating})` : ''} · {game.userColor === 'w' ? 'White' : 'Black'}
-        </Text>
-        <Text style={styles.detail} numberOfLines={1}>
-          {game.opening ?? 'Unknown opening'}
-        </Text>
-        <Text style={styles.detail} numberOfLines={1}>
-          {SOURCE_NAME[game.source]} · {game.timeClass} · {formatDate(game.playedAt)}
-        </Text>
-      </View>
-      {analysis && (
-        <View style={styles.score}>
-          <Text style={styles.accuracy}>{analysis.accuracy[game.userColor].toFixed(0)}%</Text>
-          <Text style={styles.detail}>
-            {slips === 0 ? 'clean' : `${slips} slip${slips === 1 ? '' : 's'}`}
-          </Text>
+    <PositionRow
+      scene={gameScene(game, analysis)}
+      title={game.opponent}
+      detail={`${game.opening ?? 'Unknown opening'}\n${formatDate(game.playedAt)}, ${game.timeClass}, as ${game.userColor === 'w' ? 'White' : 'Black'}`}
+      aside={
+        <View style={styles.result}>
+          <Txt variant="heading" color={result.color}>
+            {result.label}
+          </Txt>
+          <Txt variant="small" color={theme.textDim}>
+            {!analysis ? 'Not studied' : slips === 0 ? 'No mistakes' : `${slips} mistake${slips === 1 ? '' : 's'}`}
+          </Txt>
         </View>
-      )}
-    </Pressable>
+      }
+      onPress={() => router.push(`/game/${game.id}`)}
+      testID="game-row"
+    />
   );
 }
 
@@ -75,14 +71,15 @@ export default function Games() {
     if (queue.version > 0) loadAnalyses();
   }, [queue.version, loadAnalyses]);
 
+  const insets = useSafeAreaInsets();
+
   if (!games) return <View style={styles.screen} />;
 
   if (games.length === 0) {
     return (
-      <View style={[styles.screen, styles.empty]}>
-        <Text style={styles.emptyText}>No games yet. Link your Chess.com or Lichess account to import them.</Text>
+      <Empty title="No games yet" text="Link your Chess.com or Lichess account and your games show up here, ready to review.">
         <Button title="Link an account" onPress={() => router.push('/accounts')} />
-      </View>
+      </Empty>
     );
   }
 
@@ -92,25 +89,18 @@ export default function Games() {
       keyExtractor={(game) => game.id}
       renderItem={({ item }) => <GameRow game={item} analysis={analyses.get(item.id)} />}
       extraData={analyses}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + space.xxl }]}
       ListHeaderComponent={
         <View style={styles.header}>
-          <Text style={styles.count} testID="games-count">
-            {games.length} games · {analyses.size} analysed
-          </Text>
+          <Txt color={theme.textDim} testID="games-count">
+            {games.length === analyses.size ? `${games.length} games, all studied` : `${games.length} games, ${analyses.size} studied so far`}
+          </Txt>
           {!analysisAvailable ? null : queue.remaining > 0 ? (
             <>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.fill,
-                    { width: `${(queue.finished / (queue.finished + queue.remaining)) * 100}%` },
-                  ]}
-                />
-              </View>
-              <Text style={styles.count} testID="queue-status">
-                Analysing… {queue.finished} of {queue.finished + queue.remaining} done
-              </Text>
+              <Meter value={queue.finished / (queue.finished + queue.remaining)} />
+              <Txt testID="queue-status">
+                Studying your games: {queue.finished} of {queue.finished + queue.remaining} done
+              </Txt>
               <Button title="Stop" variant="secondary" onPress={cancelAnalysis} />
             </>
           ) : (
@@ -118,26 +108,14 @@ export default function Games() {
           )}
         </View>
       }
-      initialNumToRender={20}
+      initialNumToRender={12}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 16 },
-  empty: { alignItems: 'center', gap: 16, paddingTop: 48 },
-  emptyText: { color: theme.textDim, fontSize: 16, lineHeight: 23, textAlign: 'center', maxWidth: 360 },
-  list: { padding: 12, gap: 8, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  header: { gap: 10, marginBottom: 4 },
-  count: { color: theme.textDim, fontSize: 14 },
-  track: { height: 8, borderRadius: 4, backgroundColor: theme.surface, overflow: 'hidden' },
-  fill: { height: 8, backgroundColor: theme.accent },
-  score: { alignItems: 'flex-end' },
-  accuracy: { color: theme.text, fontSize: 17, fontWeight: '800' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.panel, borderRadius: 10, padding: 12 },
-  badge: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: theme.ink, fontSize: 16, fontWeight: '800' },
-  rowText: { flex: 1, gap: 2 },
-  opponent: { color: theme.text, fontSize: 16, fontWeight: '700' },
-  detail: { color: theme.textDim, fontSize: 13 },
+  screen: { flex: 1 },
+  list: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm, width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center' },
+  header: { gap: space.md, marginBottom: space.sm },
+  result: { alignItems: 'flex-end' },
 });

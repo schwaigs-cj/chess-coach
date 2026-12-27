@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { Button } from '../components/Button';
+import { Field } from '../components/Field';
+import { Mark } from '../components/Logo';
+import { Empty, Screen } from '../components/Screen';
+import { TextLink } from '../components/TextLink';
+import { Txt } from '../components/Txt';
 import { authProviderEnabled, supabase } from '../lib/supabase';
-import { theme } from '../lib/theme';
+import { radius, size, space, theme } from '../lib/theme';
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
@@ -24,9 +29,9 @@ export default function SignIn() {
 
   if (!supabase) {
     return (
-      <View style={styles.screen}>
-        <Text style={styles.body}>Accounts aren’t set up yet.</Text>
-      </View>
+      <Empty title="No accounts yet" text="Accounts aren’t set up in this build. Everything you do is saved on this device.">
+        <Button title="Carry on as a guest" onPress={() => router.back()} />
+      </Empty>
     );
   }
   const client = supabase;
@@ -79,71 +84,80 @@ export default function SignIn() {
     );
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.column}>
-        {googleAvailable && (
-          <>
-            <Button title="Continue with Google" onPress={signInWithGoogle} disabled={busy} />
-            <Text style={styles.divider}>or</Text>
-          </>
-        )}
-        {appleAvailable && (
-          <AppleAuthentication.AppleAuthenticationButton
-            buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-            cornerRadius={10}
-            style={styles.apple}
-            onPress={signInWithApple}
-          />
-        )}
-        <Text style={styles.body}>
-          {codeSent ? `Enter the code we emailed to ${email.trim()}.` : 'Sign in with a one-time code sent to your email.'}
-        </Text>
-        {codeSent ? (
-          <TextInput
-            style={styles.input}
-            value={code}
-            onChangeText={setCode}
-            placeholder="Code"
-            placeholderTextColor={theme.textDim}
-            keyboardType="number-pad"
-            autoComplete="one-time-code"
-          />
-        ) : (
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            placeholderTextColor={theme.textDim}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-          />
-        )}
-        <Button
-          title={codeSent ? 'Verify code' : 'Email me a code'}
-          onPress={codeSent ? verifyCode : sendCode}
-          disabled={busy || (codeSent ? code.trim() === '' : !email.includes('@'))}
-        />
-        {error && <Text style={styles.error}>{error}</Text>}
+    <Screen gap="lg">
+      <View style={styles.top}>
+        <Mark size={size.clock} />
+        <Txt variant="headline" center accessibilityRole="header">
+          {codeSent ? 'Check your email' : 'Keep your progress'}
+        </Txt>
+        <Txt color={theme.textDim} center>
+          {codeSent ? `We sent a code to ${email.trim()}.` : 'Sign in and your games and training follow you to any device.'}
+        </Txt>
       </View>
-    </View>
+      {!codeSent && googleAvailable && <Button title="Continue with Google" onPress={signInWithGoogle} disabled={busy} />}
+      {!codeSent && appleAvailable && (
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+          cornerRadius={radius.md}
+          style={styles.apple}
+          onPress={signInWithApple}
+        />
+      )}
+      {!codeSent && (googleAvailable || appleAvailable) && (
+        <Txt color={theme.textDim} center>
+          or use your email
+        </Txt>
+      )}
+      {codeSent ? (
+        <Field
+          label="Code"
+          value={code}
+          onChangeText={setCode}
+          placeholder="Code from the email"
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+        />
+      ) : (
+        <Field
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+        />
+      )}
+      <Button
+        title={codeSent ? 'Sign in' : 'Email me a code'}
+        variant={codeSent || !(googleAvailable || appleAvailable) ? 'primary' : 'secondary'}
+        onPress={codeSent ? verifyCode : sendCode}
+        disabled={busy || (codeSent ? code.trim() === '' : !email.includes('@'))}
+      />
+      {codeSent && (
+        <View style={styles.center}>
+          <TextLink
+            title="Use a different email"
+            onPress={() => {
+              setCodeSent(false);
+              setCode('');
+              setError(null);
+            }}
+          />
+        </View>
+      )}
+      {error && (
+        <Txt color={theme.danger} center>
+          {error}
+        </Txt>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', padding: 24 },
-  column: { width: '100%', maxWidth: 440, gap: 16, marginTop: 16 },
-  apple: { height: 50, width: '100%' },
-  body: { color: theme.textDim, fontSize: 16, lineHeight: 22 },
-  input: {
-    backgroundColor: theme.panel,
-    color: theme.text,
-    borderRadius: 10,
-    padding: 14,
-    fontSize: 17,
-  },
-  error: { color: theme.danger, fontSize: 15 },
-  divider: { color: theme.textDim, fontSize: 14, textAlign: 'center' },
+  top: { alignItems: 'center', gap: space.sm, paddingVertical: space.xl },
+  apple: { height: size.button, width: '100%' },
+  center: { alignItems: 'center' },
 });

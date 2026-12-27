@@ -57,7 +57,7 @@ export function Sky({ width, height, horizon = 0.62, glowX = 0.5, glowY = 0.4, g
         <LinearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={theme.sky.top} />
           <Stop offset="0.55" stopColor={theme.sky.middle} />
-          <Stop offset="1" stopColor={theme.ink} />
+          <Stop offset="1" stopColor={theme.bg} />
         </LinearGradient>
         <RadialGradient id={`${id}-glow`} cx="0.5" cy="0.5" r="0.5">
           <Stop offset="0" stopColor={glow} stopOpacity={0.6} />

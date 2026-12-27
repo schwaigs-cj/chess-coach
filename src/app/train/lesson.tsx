@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import type { Arrow } from '../../components/BoardArrows';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
+import { Card } from '../../components/Card';
+import { Chip } from '../../components/Chip';
 import { Chessboard, type BoardMove } from '../../components/Chessboard';
 import { Burst, ChancesSwing, StepBar } from '../../components/LessonBits';
+import { BoardScreen, Column, Empty, Screen } from '../../components/Screen';
+import { Stats } from '../../components/Stats';
+import { Txt } from '../../components/Txt';
 import { winPercentFor } from '../../lib/analysis/math';
 import { applyUci, materialWonBy } from '../../lib/analysis/tactics';
 import { toSpeech } from '../../lib/coach/script';
@@ -16,7 +21,7 @@ import { markLearned, markPracticed, nextStep, stageOf } from '../../lib/lessons
 import { useLessons } from '../../lib/lessons/useLessons';
 import { logActivity } from '../../lib/train/log';
 import { recordReview } from '../../lib/train/srs';
-import { radius, theme } from '../../lib/theme';
+import { size as sizes, space, theme } from '../../lib/theme';
 
 type Mode = 'learn' | 'practice';
 /** Learn: what happened (move by move) → your move → the payoff → recap. Practice: your move → payoff. */
@@ -56,13 +61,12 @@ export default function LessonScreen() {
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
 
-  if (!session) return <View style={styles.screen} />;
+  if (!session) return <View />;
   if (session.length === 0) {
     return (
-      <View style={[styles.screen, styles.center]}>
-        <Text style={styles.body}>This lesson isn’t available any more. Its game may have been removed.</Text>
+      <Empty title="This lesson is gone" text="Its game may have been removed from this device.">
         <Button title="Back to lessons" onPress={() => router.replace('/train/lessons')} />
-      </View>
+      </Empty>
     );
   }
 
@@ -71,26 +75,31 @@ export default function LessonScreen() {
     const perfect = results.filter(Boolean).length;
     const mastered = session.filter((l) => stageOf(l.id, data.progress, data.deck) === 'mastered').length;
     return (
-      <View style={[styles.screen, styles.center]}>
+      <Screen gap="lg">
         <Stack.Screen options={{ title: 'Practice complete' }} />
-        <Burst />
-        <Text style={styles.label}>Practice complete</Text>
-        <Text style={styles.big} testID="practice-score">
-          {perfect} of {session.length}
-        </Text>
-        <Text style={styles.body}>found from memory, first try, no hints.</Text>
-        <View style={styles.statRow}>
-          <Stat value={session.length * POINTS.practice + perfect * POINTS.perfect} label="points earned" />
-          <Stat value={data.streak} label={data.streak === 1 ? 'day streak' : 'days streak'} />
-          <Stat value={mastered} label="mastered" />
+        <View style={styles.score}>
+          <Burst />
+          <Txt variant="hero" testID="practice-score">
+            {perfect} of {session.length}
+          </Txt>
+          <Txt variant="heading" color={theme.textDim} center>
+            found from memory, first try, no hints
+          </Txt>
         </View>
-        <Text style={styles.dim}>
-          Clean answers come back in a day, then 3, then a week. Misses come back later today. A lesson is mastered after two
-          clean, spaced recalls.
-        </Text>
+        <Stats
+          stats={[
+            { value: session.length * POINTS.practice + perfect * POINTS.perfect, label: 'points earned' },
+            { value: data.streak, label: data.streak === 1 ? 'day in a row' : 'days in a row' },
+            { value: mastered, label: 'mastered' },
+          ]}
+        />
+        <Txt color={theme.textDim}>
+          The ones you got come back in a day, then three, then a week. Misses come back later today. Two clean recalls in a
+          row and a lesson is mastered.
+        </Txt>
         <NextButton next={next} />
         <Button title="Back to lessons" variant="secondary" onPress={() => router.replace('/train/lessons')} />
-      </View>
+      </Screen>
     );
   }
 
@@ -111,15 +120,6 @@ export default function LessonScreen() {
         if (mode === 'practice') data.reload().then(() => setIndex((i) => i + 1));
       }}
     />
-  );
-}
-
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.dim}>{label}</Text>
-    </View>
   );
 }
 
@@ -146,7 +146,7 @@ type RunProps = {
 /** One lesson, start to finish. Remount (change `key`) for the next. */
 function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps) {
   const { width, height } = useWindowDimensions();
-  const size = Math.floor(Math.max(240, Math.min(width - 24, height - 380, 520)) / 8) * 8;
+  const size = Math.floor(Math.max(240, Math.min(width - 2 * space.md, height - 400, sizes.column)) / 8) * 8;
   const engine = useMemo(() => createEngine(), []);
   useEffect(() => () => engine.dispose(), [engine]);
   const evaluate = (fen: string) => engine.evaluate(fen, { depth: DEPTH });
@@ -373,39 +373,28 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
   const unit = UNIT_INFO[lesson.unit];
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <Stack.Screen options={{ title: mode === 'learn' ? 'Lesson' : 'Practice' }} />
-      <View style={[styles.column, { width: size }]}>
-        <StepBar
-          total={position ? position.of : LEARN_PHASES.length}
-          done={position ? position.at : stepIndex + (phase === 'recap' ? 1 : 0)}
-          testID="lesson-progress"
-        />
-        <View style={styles.headRow}>
-          <Text style={[styles.label, { flex: 1 }]}>
-            {mode === 'learn' ? 'Learn' : `Practice · ${position!.at + 1} of ${position!.of}`} · {unit.title}
-          </Text>
-          {voice.available && (
+    <BoardScreen>
+      <Stack.Screen options={{ title: mode === 'learn' ? unit.title : 'Practice' }} />
+      <Column>
+        <View style={styles.head}>
+          <View style={styles.cell}>
+            <StepBar
+              total={position ? position.of : LEARN_PHASES.length}
+              done={position ? position.at : stepIndex + (phase === 'recap' ? 1 : 0)}
+              testID="lesson-progress"
+            />
+          </View>
+          {voice.available && voice.enabled && (
             <>
-              {voice.enabled && (
-                <Pressable onPress={voice.replay} style={styles.control} accessibilityRole="button" accessibilityLabel="Replay the coach" testID="lesson-replay">
-                  <Text style={styles.controlText}>↻</Text>
-                </Pressable>
-              )}
-              <Pressable
-                onPress={() => voice.setEnabled(!voice.enabled)}
-                style={[styles.control, voice.enabled ? styles.controlOn : styles.controlWide]}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: voice.enabled }}
-                accessibilityLabel={voice.enabled ? 'Mute the coach' : 'Turn on the coach voice'}
-                testID="lesson-voice"
-              >
-                <Text style={[styles.controlText, voice.enabled && { color: theme.accentText }]}>{voice.enabled ? '🔊' : '🔊 Listen'}</Text>
-              </Pressable>
+              <IconButton icon="replay" label="Replay the coach" onPress={voice.replay} testID="lesson-replay" />
+              <IconButton icon="sound" label="Mute the coach" role="switch" on onPress={() => voice.setEnabled(false)} testID="lesson-voice" />
             </>
           )}
+          {voice.available && !voice.enabled && (
+            <Chip title="Read it aloud" onPress={() => voice.setEnabled(true)} testID="lesson-voice" />
+          )}
         </View>
-      </View>
+      </Column>
 
       <Chessboard
         fen={fen}
@@ -419,19 +408,18 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
         highlights={highlights}
       />
 
-      <View style={[styles.column, { width: size }]}>
+      <Column>
         {phase === 'replay' && (
-          <Card tone={frame > 0 ? 'blunder' : undefined}>
-            <Text style={styles.cardLabel}>
-              What happened · {frame + 1} of {frames.length}
-            </Text>
-            {frame === 0 && <Text style={styles.dim}>{lesson.text.setup}</Text>}
-            <Text style={frame === frames.length - 1 ? styles.body : styles.heading} testID="lesson-happened">
-              {frames[frame].text}
-            </Text>
-            {frame === frames.length - 1 && (
-              <ChancesSwing before={lesson.winBefore} after={lesson.winAfter} beforeLabel="Before" afterLabel={`After ${lesson.played.san}`} />
-            )}
+          <>
+            <Card>
+              {frame === 0 && <Txt color={theme.textDim}>{lesson.text.setup}</Txt>}
+              <Txt variant={frame === frames.length - 1 ? 'body' : 'coach'} testID="lesson-happened">
+                {frames[frame].text}
+              </Txt>
+              {frame === frames.length - 1 && (
+                <ChancesSwing before={lesson.winBefore} after={lesson.winAfter} beforeLabel="Before" afterLabel={`After ${lesson.played.san}`} />
+              )}
+            </Card>
             <View style={styles.row}>
               {frame > 0 && (
                 <View style={styles.cell}>
@@ -440,105 +428,110 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
               )}
               <View style={styles.cell}>
                 {frame < frames.length - 1 ? (
-                  <Button title={frame === 0 ? 'Show me' : 'Next'} onPress={() => goFrame(frame + 1)} />
+                  <Button title={frame === 0 ? 'Show me what happened' : 'Next'} onPress={() => goFrame(frame + 1)} />
                 ) : (
-                  <Button title="Got it. Let me fix it" onPress={rewind} />
+                  <Button title="Let me fix it" onPress={rewind} />
                 )}
               </View>
             </View>
-          </Card>
+          </>
         )}
 
         {phase === 'solve' && (
-          <Card tone={attempt?.kind === 'worse' || attempt?.kind === 'game-move' ? 'blunder' : undefined}>
-            {!attempt && !checking && (
-              <>
-                {mode === 'learn' && <Text style={styles.cardLabel}>Your goal</Text>}
-                <Text style={styles.heading} testID="lesson-prompt">
-                  {mode === 'learn' ? lesson.text.goal : `From your game against ${lesson.opponent}. Find the better move.`}
-                </Text>
-                {mode === 'practice' && (
-                  <Text style={styles.dim}>
-                    You played {lesson.played.san} here. {lesson.color === 'w' ? 'White' : 'Black'} to move.
-                  </Text>
-                )}
-              </>
-            )}
-            {checking && <Text style={styles.body}>Checking that move…</Text>}
-            {attempt && (
-              <Text style={[styles.body, attempt.kind === 'alternative' && styles.good]} testID="lesson-feedback">
-                {attempt.message}
-              </Text>
-            )}
-            {hintLevel >= 1 && <Text style={styles.hint}>Hint: {lesson.text.hints[0]}</Text>}
-            {hintLevel >= 2 && <Text style={styles.hint}>{lesson.text.hints[1]}</Text>}
-            {hintLevel >= 3 && <Text style={styles.hint}>The arrow shows the move. Play it to carry on.</Text>}
+          <>
+            <Card style={(attempt?.kind === 'worse' || attempt?.kind === 'game-move') && styles.wrong}>
+              {!attempt && !checking && (
+                <>
+                  <Txt variant="coach" testID="lesson-prompt">
+                    {mode === 'learn' ? lesson.text.goal : `From your game against ${lesson.opponent}. Find the better move.`}
+                  </Txt>
+                  {mode === 'practice' && (
+                    <Txt color={theme.textDim}>
+                      You played {lesson.played.san} here. {lesson.color === 'w' ? 'White' : 'Black'} to move.
+                    </Txt>
+                  )}
+                </>
+              )}
+              {checking && <Txt variant="coach">Checking that move…</Txt>}
+              {attempt && (
+                <Txt variant="heading" color={attempt.kind === 'alternative' ? theme.accent : theme.text} testID="lesson-feedback">
+                  {attempt.message}
+                </Txt>
+              )}
+              {hintLevel >= 1 && <Txt color={theme.lesson}>Hint: {lesson.text.hints[0]}</Txt>}
+              {hintLevel >= 2 && <Txt color={theme.lesson}>{lesson.text.hints[1]}</Txt>}
+              {hintLevel >= 3 && <Txt color={theme.lesson}>The arrow shows the move. Play it to carry on.</Txt>}
+            </Card>
             <View style={styles.row}>
-              {attempt ? (
-                <View style={styles.cell}>
-                  <Button title={attempt.kind === 'alternative' ? 'Undo and try again' : 'Undo'} onPress={undo} />
-                </View>
-              ) : null}
               {hintLevel < 3 && !checking && (
                 <View style={styles.cell}>
                   <Button title={hintLevel === 0 ? 'Hint' : 'Another hint'} variant="secondary" onPress={hint} />
                 </View>
               )}
+              {attempt && (
+                <View style={styles.cell}>
+                  <Button title="Try again" onPress={undo} />
+                </View>
+              )}
             </View>
-          </Card>
+          </>
         )}
 
         {phase === 'payoff' && (
-          <Card tone="good">
-            <Text style={styles.cardLabel}>{clean() ? 'Correct' : 'Solved'}</Text>
-            {attempt?.kind === 'alternative' && (
-              <Text style={styles.body}>{attempt.move.san} works: it keeps your position about as good as the engine’s choice.</Text>
-            )}
-            {mode === 'learn' && <Text style={styles.body}>{lesson.text.why}</Text>}
-            {busy && <Text style={styles.dim}>Your opponent is replying…</Text>}
-            {!busy && payoff?.reply && (
-              <Text style={styles.dim} testID="lesson-reply">
-                You played {attempt?.move.san ?? lesson.best.san}. Best reply: {payoff.reply.san}.
-                {payoff.follow ? ' Now cash in: your move.' : ''}
-              </Text>
-            )}
-            {followPending && followMiss && (
-              <Text style={[styles.body, styles.bad]} testID="lesson-follow-feedback">
-                {followMiss}
-              </Text>
-            )}
-            {followPending && followHint && <Text style={styles.hint}>The arrow shows the move. Play it to carry on.</Text>}
+          <>
+            <Card style={followPending && followMiss ? styles.wrong : styles.right}>
+              <Txt variant="title" color={theme.correct}>
+                {clean() ? 'You found it' : 'Solved'}
+              </Txt>
+              {attempt?.kind === 'alternative' && (
+                <Txt>{attempt.move.san} works: it keeps your position about as good as the engine’s choice.</Txt>
+              )}
+              {mode === 'learn' && <Txt>{lesson.text.why}</Txt>}
+              {busy && <Txt color={theme.textDim}>Your opponent is replying…</Txt>}
+              {!busy && payoff?.reply && (
+                <Txt testID="lesson-reply">
+                  You played {attempt?.move.san ?? lesson.best.san}. Their best reply is {payoff.reply.san}.
+                  {payoff.follow ? ' Now cash in. Your move.' : ''}
+                </Txt>
+              )}
+              {followPending && followMiss && (
+                <Txt variant="heading" testID="lesson-follow-feedback">
+                  {followMiss}
+                </Txt>
+              )}
+              {followPending && followHint && <Txt color={theme.lesson}>The arrow shows the move. Play it to carry on.</Txt>}
+              {payoff?.collected && <Txt testID="lesson-collected">{payoff.collected} That’s what the fix was for.</Txt>}
+            </Card>
             {followPending && !followHint && <Button title="Hint" variant="secondary" onPress={hint} />}
-            {payoff?.collected && (
-              <Text style={styles.body} testID="lesson-collected">
-                {payoff.collected} That’s what the fix was for.
-              </Text>
-            )}
             {!busy && !followPending && (
               <Button
-                title={mode === 'learn' ? 'See the recap' : position && position.at + 1 === position.of ? 'Finish' : 'Next'}
+                title={mode === 'learn' ? 'See the recap' : position && position.at + 1 === position.of ? 'Finish' : 'Next position'}
                 onPress={finish}
               />
             )}
-          </Card>
+          </>
         )}
 
         {phase === 'recap' && (
-          <Card tone="good">
-            <Burst />
-            <Text style={styles.cardLabel}>Lesson learned · +{POINTS.learn} points</Text>
-            <Text style={styles.body} testID="lesson-recap">
-              In the game, {lesson.played.san} left you at {Math.round(lesson.winAfter)}%. {lesson.best.san} keeps you near{' '}
-              {Math.round(payoff?.winFix ?? lesson.winBefore)}%.
-            </Text>
-            <ChancesSwing
-              before={payoff?.winFix ?? lesson.winBefore}
-              after={lesson.winAfter}
-              beforeLabel="With the fix"
-              afterLabel="Your game"
-            />
-            <Text style={styles.heading}>Take this into your next game: {lesson.text.takeaway}</Text>
-            <Text style={styles.dim}>Practice from memory is now unlocked for this position.</Text>
+          <>
+            <Card>
+              <Burst />
+              <Txt variant="title">Lesson learned</Txt>
+              <Txt variant="label" color={theme.accent}>
+                +{POINTS.learn} points
+              </Txt>
+              <Txt testID="lesson-recap">
+                In the game, {lesson.played.san} left you at {Math.round(lesson.winAfter)}%. {lesson.best.san} keeps you near{' '}
+                {Math.round(payoff?.winFix ?? lesson.winBefore)}%.
+              </Txt>
+              <ChancesSwing
+                before={payoff?.winFix ?? lesson.winBefore}
+                after={lesson.winAfter}
+                beforeLabel="With the fix"
+                afterLabel="Your game"
+              />
+              <Txt variant="coach">Next game: {lesson.text.takeaway}</Txt>
+            </Card>
             <Button
               title="Practise it from memory"
               onPress={() => router.replace({ pathname: '/train/lesson', params: { ids: lesson.id, mode: 'practice' } })}
@@ -552,16 +545,16 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
             )}
             <View style={styles.row}>
               <View style={styles.cell}>
-                <Button title="See the game" variant="secondary" onPress={() => router.push(`/game/${lesson.gameId}`)} />
+                <Button title="See the game" variant="quiet" onPress={() => router.push(`/game/${lesson.gameId}`)} />
               </View>
               <View style={styles.cell}>
-                <Button title="All lessons" variant="secondary" onPress={() => router.replace('/train/lessons')} />
+                <Button title="All lessons" variant="quiet" onPress={() => router.replace('/train/lessons')} />
               </View>
             </View>
-          </Card>
+          </>
         )}
-      </View>
-    </ScrollView>
+      </Column>
+    </BoardScreen>
   );
 }
 
@@ -581,33 +574,11 @@ function baseFrames(lesson: Lesson): Frame[] {
   return frames;
 }
 
-function Card({ children, tone }: { children: ReactNode; tone?: 'blunder' | 'good' }) {
-  const edge = tone === 'blunder' ? theme.blunder : tone === 'good' ? theme.accent : theme.border;
-  return <View style={[styles.card, { borderLeftColor: edge }]}>{children}</View>;
-}
-
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 12, gap: 10 },
-  center: { gap: 14, paddingTop: 48, maxWidth: 440, alignSelf: 'center', width: '100%' },
-  column: { gap: 8 },
-  card: { backgroundColor: theme.panel, borderRadius: radius.lg, padding: 16, gap: 10, borderLeftWidth: 4 },
-  label: { color: theme.accent, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
-  cardLabel: { color: theme.textDim, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
-  heading: { color: theme.text, fontSize: 17, lineHeight: 23, fontWeight: '700' },
-  body: { color: theme.text, fontSize: 15, lineHeight: 22 },
-  hint: { color: '#F0C15C', fontSize: 15, lineHeight: 22 },
-  dim: { color: theme.textDim, fontSize: 13, lineHeight: 19 },
-  good: { color: theme.accent },
-  bad: { color: theme.blunder },
-  big: { color: theme.text, fontSize: 44, lineHeight: 48, fontWeight: '800', textAlign: 'center' },
-  row: { flexDirection: 'row', gap: 10 },
+  score: { alignItems: 'center', paddingTop: space.xl },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  wrong: { backgroundColor: theme.tint.incorrect },
+  right: { backgroundColor: theme.tint.correct },
+  row: { flexDirection: 'row', gap: space.md },
   cell: { flex: 1 },
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  control: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center' },
-  controlOn: { backgroundColor: theme.accent },
-  controlWide: { width: undefined, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.accent },
-  controlText: { color: theme.text, fontSize: 16 },
-  statRow: { flexDirection: 'row', gap: 12 },
-  stat: { flex: 1, backgroundColor: theme.panel, borderRadius: radius.lg, padding: 12, alignItems: 'center' },
-  statValue: { color: theme.text, fontSize: 26, fontWeight: '800' },
 });

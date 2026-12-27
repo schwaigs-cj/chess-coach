@@ -102,7 +102,7 @@ export default function Menu() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.ink },
+  screen: { flex: 1, backgroundColor: theme.bg },
   scroll: { alignItems: 'center', paddingHorizontal: space.lg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   you: { flexDirection: 'row', alignItems: 'center', gap: space.lg },

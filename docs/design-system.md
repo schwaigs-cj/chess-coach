@@ -8,7 +8,8 @@ This page says how to use them.
 
 A pawn taking off like a rocket: the most ordinary piece on the board, going up. That is the
 player. Two colours do the work in the app: **teal is the action and the fix, coral is the
-mistake.** Everything else stays quiet so the board and those two colours carry the screen.
+mistake.** Everything else is a shade of the
+same night green as the sky and the board, so those two colours carry the screen.
 
 ## Logo
 
@@ -47,15 +48,15 @@ sparks (the rocket's exhaust) behind the finish card, under a second, once (`Bur
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `ink` | `#1E1C19` | Icon tile; text on teal or coral fills. |
-| `panel` | `#262522` | Cards, the header. |
-| `bg` | `#302E2B` | Screen background. |
-| `surface` | `#45423E` | Secondary buttons, unselected chips, tiles on a card. |
-| `surfaceHigh` | `#55524D` | The current item in a list on `surface`. |
-| `border` | `#403D39` | Dividers, graph and bar tracks. |
-| `text` | `#F1F1F0` | Body text and headings. |
-| `textDim` | `#A8A6A2` | Supporting text. |
-| `textMuted` | `#8B8987` | Least important text and neutral marks. Not for body copy. |
+| `ink` | `#0B1716` | The top of the night sky, text fields, the splash screen. (The icon files keep their own tile, `#1E1C19`.) |
+| `bg` | `#122724` | Screen background and header. |
+| `panel` | `#1B3530` | Cards and lists. |
+| `surface` | `#294842` | Secondary buttons, unselected chips, tiles on a card. |
+| `surfaceHigh` | `#3A5F57` | The current item in a list on `surface`. |
+| `border` | `#2B4A44` | Dividers, graph and bar tracks. |
+| `text` | `#F1F5F2` | Body text and headings. |
+| `textDim` | `#A9BFB8` | Supporting text. |
+| `textMuted` | `#86A098` | Least important text and neutral marks. Not for body copy. |
 | `accent` | `#2ED3B0` | The one action colour: primary buttons, links, selected chips, progress. |
 | `accentText` | `#0C2620` | Text on an `accent` fill. Never white. |
 | `blunder` / `danger` | `#F0604D` | Blunders, losses, errors, destructive actions. Never a primary action. |
@@ -69,21 +70,28 @@ with its word; colour alone is not enough.
 The board has its own calm sage and teal squares (`theme.board`), with amber for the last move, so it
 belongs to the app without competing with the accent. Pieces stay the classic set players know.
 
+Each feature has a board of its own for small pictures (`theme.room`): lessons green, puzzles teal,
+openings blue, endgames gold, play pink. Anything with a coral arrow for a mistake in a game uses the
+real board, where the arrow shows best. Boards you play on are always the real one.
+
 ## Type
 
-The system font, eight styles (`type` in the theme file). Use `<Txt variant="…">` rather than
-setting them by hand:
+Gabarito for everything that speaks up (headings, numbers, buttons, the coach), and the system font
+for reading. Use `<Txt variant="…">` rather than setting styles by hand. Each Gabarito weight is its
+own font family, so never add `fontWeight` to those.
 
-| Style | Size / line | Weight | Use |
+| Style | Size / line | Font | Use |
 | --- | --- | --- | --- |
-| `display` | 44 / 48 | 800 | One big number per screen (rating, score). |
-| `title` | 20 / 26 | 800 | Card titles. |
-| `coach` | 19 / 26 | 700 | What the coach says in a bubble. |
-| `heading` | 17 / 22 | 700 | Buttons, row titles. |
-| `body` | 15 / 22 | 400 | Explanations and coach notes. |
-| `small` | 13 / 19 | 400 | Supporting lines, captions. |
-| `label` | 12 / 16 | 800, uppercase | Section labels such as "Next up". |
-| `badge` | 10 / 14 | 900 | Marks inside a coloured badge. |
+| `hero` | 96 / 96 | Gabarito 800 | The rating on Home, a final score. |
+| `display` | 48 / 52 | Gabarito 800 | One big number or line. |
+| `headline` | 32 / 36 | Gabarito 800 | A page's own title, statistics. |
+| `title` | 23 / 28 | Gabarito 800 | Sections and main cards. |
+| `coach` | 20 / 26 | Gabarito 700 | What the coach says in a bubble. |
+| `heading` | 18 / 23 | Gabarito 700 | Buttons, row titles. |
+| `label` | 15 / 20 | Gabarito 700 | Chips, links, small headings. Sentence case, never all capitals. |
+| `body` | 15 / 22 | System | Explanations and coach notes. |
+| `small` | 13 / 19 | System | Supporting lines, captions. |
+| `badge` | 10 / 14 | System 900 | Marks inside a coloured badge. |
 
 ## Space and shape
 
@@ -102,7 +110,13 @@ setting them by hand:
 - **CoachBubble** (`src/components/CoachBubble.tsx`): the coach talking. One idea per bubble; tones
   `neutral`, `hint`, `correct`, `incorrect`, `lesson`.
 - **Chip** (`src/components/Chip.tsx`): pill; `surface` when off, `accent` with `accentText` when on.
-- **Coach note**: a 4-wide teal rule on the left, a `label`, then `body` text.
+- **Screen, Section, Empty, BoardScreen, Column** (`src/components/Screen.tsx`): the layout of every
+  page. `Screen` for pages you read, `BoardScreen` with `Column` for pages you play on. `Empty` says
+  what will be there and gives the one button that gets it.
+- **MiniBoard, PositionRow, SceneTile**: a real position as a picture, alone, as a list row and as a
+  Home tile. `src/lib/scenes` picks the position and the part of the board to show.
+- **Stats**: up to three numbers with what they count. **RankClimb**: the rating as a pawn's walk to
+  promotion. **Field**: a text box. **TextLink**: a small action beside the main one.
 - **Progress and bars**: `border` track, `accent` fill; a grade colour when the bar shows a grade.
 
 ## Voice
@@ -119,13 +133,20 @@ only when asking about it, no percentages, one idea per message. The words live 
 
 The two showpiece screens. Both stand on `Sky` (`src/components/Sky.tsx`): a night sky over a
 chessboard running to the horizon, with one glow in the colour of what's on screen
-(`theme.feature` has a colour per feature). Home is the rating, the rocket, one mission card and a
-`FeatureTile` per feature; everything else is in the menu, on the same sky. The tour (`src/app/welcome.tsx`) opens by
+(`theme.feature` has a colour per feature). Home is the rating, the rocket, one mission card with
+the player's own mistake on the board, their last loss, and a `SceneTile` per feature; everything else is in the menu, on the same sky. The tour (`src/app/welcome.tsx`) opens by
 itself once, for someone with no account, games or placement, and starts with a checkmate to play.
 Its steps are in `src/components/tourSteps.ts`.
 
+## Pictures and words
+
+- Show a position where another app would show an icon, and make it a true one: the user's own
+  mistake, the end of the opening line, the start of the drill.
+- Lists are plain rows with a board, not a card each. Cards are for the thing to do next.
+- No line on the left edge of a card, no capitals for labels, no strings joined with dots. Write the
+  sentence instead ("Dec 27, rapid, as White").
+- A button says what happens ("Start the lesson"), on one line.
+
 ## Not done yet
 
-Home, Puzzles and Game Review use the tokens throughout (`src/lib/designTokens.test.ts` checks it).
-The other screens still set sizes and spacing by hand with the same values; new work should take them
-from `space`, `radius` and `type`. There is no light theme.
+Every screen uses the tokens (`src/lib/designTokens.test.ts` checks it). There is no light theme.

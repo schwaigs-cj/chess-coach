@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { size, space, theme } from '../lib/theme';
+import { space, theme } from '../lib/theme';
 import { IconButton } from './Button';
 import { Card } from './Card';
 import { Chip } from './Chip';
@@ -30,7 +30,7 @@ type Props = {
  */
 export function ReviewCoach({ title, color, text, voice, children }: Props) {
   return (
-    <Card style={[styles.card, { borderLeftColor: color }]} testID="coach">
+    <Card testID="coach">
       <View style={styles.head}>
         <Txt variant="heading" color={color} numberOfLines={2} style={styles.title}>
           {title}
@@ -61,7 +61,6 @@ export function ReviewCoach({ title, color, text, voice, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderLeftWidth: size.edge },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   title: { flex: 1 },
   listen: { flexDirection: 'row' },
