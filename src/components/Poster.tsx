@@ -11,6 +11,9 @@ const native = Platform.OS !== 'web';
 const DRAWN_AT = 241;
 /** How far the flame reaches up behind the pawn's base, so there's never a gap. */
 const TUCK = 12;
+/** How long the pawn stands before it goes, and how long it takes, in ms. */
+const STAND = 200;
+const CLIMB = 1100;
 
 /**
  * The flame, from the pawn's base to the full width of the screen: coral outside, amber inside.
@@ -39,8 +42,9 @@ type Props = {
 
 /**
  * The top of Home: the pawn taking off on a flame as wide as the screen. The
- * amber runs on into whatever comes under it. The pawn rises out of the amber
- * once when the app opens, and is simply there when Reduce Motion is on.
+ * amber runs on into whatever comes under it. When the app opens the pawn stands
+ * in front of `children`, then slides up and leaves them showing. It is simply
+ * up there when Reduce Motion is on.
  */
 export function Poster({ width, pawn, children }: Props) {
   const reduce = useReduceMotion();
@@ -49,7 +53,7 @@ export function Poster({ width, pawn, children }: Props) {
   const [bottom, setBottom] = useState(0);
   const k = pawn / DRAWN_AT;
   const mark = pawn / PAWN_SHARE;
-  // The flame has to reach past the bottom edge while the pawn is still up.
+  // The flame has to reach past the bottom edge once the pawn is up.
   const { coral, amber } = plume(width, bottom, k);
 
   useEffect(() => {
@@ -58,37 +62,35 @@ export function Poster({ width, pawn, children }: Props) {
       rise.setValue(1);
       return;
     }
-    const run = Animated.timing(rise, { toValue: 1, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: native });
+    const run = Animated.timing(rise, { toValue: 1, delay: STAND, duration: CLIMB, easing: Easing.inOut(Easing.cubic), useNativeDriver: native });
     run.start();
     return () => run.stop();
   }, [reduce, ready, rise]);
 
-  const up = { transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [bottom, 0] }) }] };
+  const up = { transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [bottom - pawn, 0] }) }] };
   return (
     <View style={styles.stage} onLayout={(e) => setBottom(e.nativeEvent.layout.height)}>
-      <Animated.View
-        style={[StyleSheet.absoluteFill, up]}
-        aria-hidden
-        importantForAccessibility="no-hide-descendants"
-      >
+      <Animated.View style={[StyleSheet.absoluteFill, up]} aria-hidden importantForAccessibility="no-hide-descendants">
         {bottom > 0 && (
           <Svg width={width} height={bottom - pawn + TUCK} viewBox={`0 ${-TUCK} ${width} ${bottom - pawn + TUCK}`} style={{ position: 'absolute', top: pawn - TUCK }}>
             <Path d={coral} fill={theme.blunder} />
             <Path d={amber} fill={theme.accent} />
           </Svg>
         )}
-        <View style={{ position: 'absolute', left: (width - mark * MARK_ASPECT) / 2 }}>
-          <Mark size={mark} flame={false} />
-        </View>
       </Animated.View>
-      {/* The words ride up with the flame they sit in. */}
-      <Animated.View style={[styles.words, { paddingTop: pawn + 104 * k + space.sm }, up]}>{children}</Animated.View>
+      {/* The words don't move. They are the night's own colour, so they only show once the flame is behind them. */}
+      <View style={[styles.words, { paddingTop: pawn + 104 * k + space.sm }]}>{children}</View>
+      {/* The pawn is in front of the words, so it slides up off them. */}
+      <Animated.View style={[styles.pawn, { left: (width - mark * MARK_ASPECT) / 2 }, up]} aria-hidden importantForAccessibility="no-hide-descendants">
+        <Mark size={mark} flame={false} />
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Clips the pawn until it has risen out of the amber below.
+  // Cuts the flame off where the task's own amber starts.
   stage: { overflow: 'hidden' },
   words: { alignItems: 'center' },
+  pawn: { position: 'absolute', top: 0, pointerEvents: 'none' },
 });

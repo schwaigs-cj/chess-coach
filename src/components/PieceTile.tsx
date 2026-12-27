@@ -9,21 +9,19 @@ import { Txt } from './Txt';
 const shape = (piece: PieceSymbol, ink: string, tile: string) =>
   PIECE_SVG[`b${piece}`].replace(/#(fff(fff)?|ececec)\b/gi, tile).replace(/#(000000|000)\b/g, ink);
 
-type Props = { /** Stand along the bottom of the tile, on the right. */ pieces: PieceSymbol[]; /** One of `theme.feature`. */ color: string; /** Takes a whole row. Otherwise two go to a row. */ wide?: boolean; title: string; onPress: () => void; testID?: string };
+type Props = { piece: PieceSymbol; /** One of `theme.feature`. */ color: string; title: string; onPress: () => void; testID?: string };
 
-/** A way to practise on Home: a block of the feature's colour with the classic pieces standing in it. */
-export function PieceTile({ pieces, color, wide, title, onPress, testID }: Props) {
+/** A way to practise on Home: a block of the feature's colour with a big, faint piece running off its corner. Two go to a row. */
+export function PieceTile({ piece, color, title, onPress, testID }: Props) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       testID={testID}
-      style={({ pressed }) => [styles.tile, wide ? styles.wide : styles.half, { backgroundColor: color }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tile, { backgroundColor: color }, pressed && styles.pressed]}
     >
-      <View style={styles.pieces} aria-hidden importantForAccessibility="no-hide-descendants">
-        {pieces.map((piece) => (
-          <SvgXml key={piece} xml={shape(piece, theme.accentText, color)} width={size.tilePiece} height={size.tilePiece} />
-        ))}
+      <View style={styles.piece} aria-hidden importantForAccessibility="no-hide-descendants">
+        <SvgXml xml={shape(piece, theme.accentText, color)} width={size.tilePiece} height={size.tilePiece} />
       </View>
       <Txt variant="title" color={theme.accentText}>
         {title}
@@ -33,10 +31,8 @@ export function PieceTile({ pieces, color, wide, title, onPress, testID }: Props
 }
 
 const styles = StyleSheet.create({
-  tile: { borderRadius: radius.lg, padding: space.lg, overflow: 'hidden', height: size.tile },
-  half: { flexGrow: 1, flexBasis: '45%', },
-  wide: { width: '100%' },
+  tile: { borderRadius: radius.lg, padding: space.lg, overflow: 'hidden', height: size.tile, flexGrow: 1, flexBasis: '45%' },
   pressed: { opacity: 0.8 },
-  // The art has some empty space under each piece, so this puts their feet on the edge.
-  pieces: { position: 'absolute', right: 0, bottom: -space.md, flexDirection: 'row' },
+  // Big enough to run off the corner, low enough to clear the name, and faint so the name comes first.
+  piece: { position: 'absolute', right: -space.xl, bottom: -(space.xxl + space.xl), opacity: 0.3 },
 });

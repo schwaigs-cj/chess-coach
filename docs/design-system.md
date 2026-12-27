@@ -33,7 +33,8 @@ curtain off after it, so the app is wiped into view from the bottom with an ambe
 trailing the edge (`src/components/LaunchScreen.tsx`). It runs once per start and takes about a
 second and a half. With Reduce Motion on, the curtain fades instead.
 
-On Home the pawn rises out of the amber once, on a flame as wide as the screen
+When the app opens, the pawn stands in front of the rating on Home, then slides up on a flame as wide
+as the screen and leaves the rating showing
 (`src/components/Poster.tsx`). At the end of the tour it rises and hovers on its exhaust
 (`src/components/Rocket.tsx`). The tour's boards play their moves over and over. Both hold still
 with Reduce Motion on.
@@ -59,7 +60,7 @@ sparks (the rocket's exhaust) behind the finish card, under a second, once (`Bur
 | `textMuted` | `#AE93B5` | Least important text and neutral marks. Not for body copy. |
 | `accent` | `#FFB52E` | The one action colour: primary buttons, links, selected chips, progress. |
 | `accentText` | `#2C1338` | Text on `accent` and on any `feature` colour. Never white. |
-| `accentTrack` | `#DB8A14` | The empty part of a bar on `accent`. |
+| `accentTrack` | `accentText` at 22% | The empty part of a bar on `accent`. |
 | `blunder` / `danger` | `#FF5A45` | Blunders, losses, errors, destructive actions. Never a primary action. |
 | `correct` / `lesson` | `#86C8FF` / `#F3A7C4` | The coach after a right answer, and the line to remember. |
 | `tint.correct` / `.incorrect` / `.lesson` | dark fills | Behind the coach's text in those states. Always with a word as well ("Not quite"). |
@@ -70,7 +71,8 @@ works for people who can't tell red from green. Always pair a grade colour
 with its word; colour alone is not enough.
 
 The board is cream and soft purple (`theme.board`), with amber for the last move. Arrows are sky blue for
-the right move and coral for the mistake. Pieces stay the classic set players know.
+the right move and coral for the mistake. Pieces stay the classic set players know, with
+our own pawn (`assets/pieces/pl.svg`).
 
 Each feature has a colour (`theme.feature`) for its Home tile and its part of the tour. The lists for
 openings and endgames also have a board of their own (`theme.room`). Boards you play on are always the
@@ -119,7 +121,8 @@ own font family, so never add `fontWeight` to those.
   what will be there and gives the one button that gets it.
 - **MiniBoard, PositionRow**: a real position as a picture, alone and as a list row. `src/lib/scenes` picks the position and the part of the board to show.
 - **Stats**: up to three numbers with what they count. **RatingBar**: the rating between two
-  round numbers. **PieceTile**: a way to practise on Home, just a name and its piece. **Field**: a text box. **TextLink**: a small action beside the main one.
+  round numbers. **PieceTile**: a way to practise on Home, just a name
+  and its piece, large and faint. **Field**: a text box. **TextLink**: a small action beside the main one.
 - **Progress and bars**: `border` track, `accent` fill; a grade colour when the bar shows a grade.
 
 ## Voice

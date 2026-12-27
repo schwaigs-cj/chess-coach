@@ -44,7 +44,7 @@ export default function Home() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [scrolled, setScrolled] = useState(false);
-  const { loading, games, analyses, accounts, placement, profile, level, queue, plan, streak } = usePlan();
+  const { loading, games, analyses, accounts, placement, profile, level, queue, plan } = usePlan();
   const [seen, setSeen] = useState<boolean | null>(null);
   useEffect(() => {
     tourSeen().then(setSeen);
@@ -98,10 +98,6 @@ export default function Home() {
                 {level.rating}
               </Txt>
               <RatingBar from={goal - MILESTONE} to={goal} at={level.rating} />
-              <Txt variant="small" color={theme.accentText}>
-                {level.source}
-                {streak > 1 ? `, ${streak} days in a row` : ''}
-              </Txt>
             </>
           ) : (
             <Txt variant="display" color={theme.accentText} center style={styles.hello}>
@@ -161,11 +157,12 @@ export default function Home() {
 
           <Section title="Keep climbing" />
           <View style={styles.tiles}>
-            <PieceTile pieces={['n']} color={theme.feature.puzzles} title="Puzzles" onPress={go('/train/puzzles')} />
-            <PieceTile pieces={['p']} color={theme.feature.openings} title="Openings" onPress={go('/train/openings')} />
-            <PieceTile pieces={['k']} color={theme.feature.endgames} title="Endgames" onPress={go('/train/endgames')} />
-            <PieceTile pieces={['b']} color={theme.feature.lessons} title="Lessons" onPress={go('/train/lessons')} />
-            <PieceTile pieces={['r', 'q', 'k']} color={theme.feature.play} wide title="Play the bot" onPress={go('/play')} />
+            <PieceTile piece="n" color={theme.feature.puzzles} title="Puzzles" onPress={go('/train/puzzles')} />
+            <PieceTile piece="p" color={theme.feature.openings} title="Openings" onPress={go('/train/openings')} />
+            <PieceTile piece="k" color={theme.feature.endgames} title="Endgames" onPress={go('/train/endgames')} />
+            <PieceTile piece="b" color={theme.feature.lessons} title="Lessons" onPress={go('/train/lessons')} />
+            <PieceTile piece="r" color={theme.feature.play} title="Play the bot" onPress={go('/play')} />
+            <PieceTile piece="q" color={theme.feature.review} title="Your games" onPress={go(games.length > 0 ? '/games' : '/accounts')} />
           </View>
 
           <Section title={review ? 'Your last loss' : 'Your games'} />
