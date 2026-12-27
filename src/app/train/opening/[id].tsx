@@ -89,7 +89,7 @@ function OpeningDrill({ id, next }: { id: string; next?: OpeningLine }) {
   const fen = step ? step.before : steps[steps.length - 1].after;
   const last = ply > 0 ? steps[ply - 1] : undefined;
   const showArrow = mine && (mode === 'learn' || wrong);
-  const hints: Arrow[] | undefined = showArrow ? [{ from: step.from, to: step.to, tone: 'green' } as Arrow] : undefined;
+  const hints: Arrow[] | undefined = showArrow ? [{ from: step.from, to: step.to, tone: 'best' } as Arrow] : undefined;
 
   function onMove(move: BoardMove) {
     if (!mine) return;

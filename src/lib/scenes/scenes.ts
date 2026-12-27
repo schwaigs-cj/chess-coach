@@ -1,4 +1,4 @@
-import { Chess, DEFAULT_POSITION, type Color } from 'chess.js';
+import { Chess, DEFAULT_POSITION, type Color, type PieceSymbol } from 'chess.js';
 import type { AnalysedMove, GameAnalysis } from '../analysis/types';
 import type { Task } from '../coach/plan';
 import type { Leak, Profile } from '../coach/profile';
@@ -33,6 +33,25 @@ const squares = (uci: string) => [uci.slice(0, 2), uci.slice(2, 4)];
 export function mistakeScene(move: Pick<AnalysedMove, 'fenBefore' | 'uci' | 'san' | 'color'>, opponent: string): Scene {
   const [from, to] = squares(move.uci);
   return { fen: move.fenBefore, orientation: move.color, focus: [from, to], arrow: { from, to }, caption: `You played ${move.san} against ${opponent}` };
+}
+
+const NAME: Record<PieceSymbol, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+
+/** Says it when the mistake put a piece where something cheaper could take it: "Your queen walked into a pawn". Null for any other mistake. */
+export function walkedInto({ fen, arrow }: Scene): string | null {
+  if (!arrow) return null;
+  try {
+    const chess = new Chess(fen);
+    const { piece, captured } = chess.move({ ...arrow, promotion: 'q' });
+    const takers = chess.moves({ verbose: true }).filter((m) => m.to === arrow.to && m.captured);
+    if (!takers.length) return null;
+    const taker = takers.reduce((a, b) => (WORTH[b.piece] < WORTH[a.piece] ? b : a)).piece;
+    // A fair trade isn't walking into anything.
+    return WORTH[taker] + (captured ? WORTH[captured] : 0) < WORTH[piece] ? `Your ${NAME[piece]} walked into a ${NAME[taker]}` : null;
+  } catch {
+    return null;
+  }
 }
 
 /** A lesson's own picture: the mistake it was made from. */

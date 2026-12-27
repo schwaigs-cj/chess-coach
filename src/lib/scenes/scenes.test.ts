@@ -4,7 +4,7 @@ import type { ImportedGame } from '../import/types';
 import type { AnalysedMove, GameAnalysis } from '../analysis/types';
 import { OPENINGS } from '../openings/library';
 import { cropOf, placed, sideFor, squareAt } from './crop';
-import { endgameScene, gameScene, openingScene, START } from './scenes';
+import { endgameScene, gameScene, openingScene, START, walkedInto } from './scenes';
 
 describe('cropOf', () => {
   it('keeps the squares that matter in the picture', () => {
@@ -30,6 +30,20 @@ describe('cropOf', () => {
         expect(row + rows).toBeLessThanOrEqual(8);
         expect(placed(scene.fen, scene.orientation).some((p) => p.col >= col && p.col < col + cols && p.row >= row && p.row < row + rows)).toBe(true);
       }
+  });
+});
+
+describe('walkedInto', () => {
+  const scene = (fen: string, from: string, to: string) => ({ fen, orientation: 'b' as const, focus: [], arrow: { from, to } });
+
+  it('names the piece and what can take it', () => {
+    expect(walkedInto(scene('3qk3/8/8/2P5/8/8/8/4K3 b - - 0 1', 'd8', 'd6'))).toBe('Your queen walked into a pawn');
+  });
+
+  it('says nothing about a safe move, a fair trade or a missing arrow', () => {
+    expect(walkedInto(scene('3qk3/8/8/8/8/8/8/4K3 b - - 0 1', 'd8', 'd6'))).toBeNull();
+    expect(walkedInto(scene('3qk3/8/8/2P5/8/3Q4/8/3RK3 b - - 0 1', 'd8', 'd3'))).toBeNull();
+    expect(walkedInto(START)).toBeNull();
   });
 });
 

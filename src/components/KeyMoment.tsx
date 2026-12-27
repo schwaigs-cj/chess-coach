@@ -128,7 +128,7 @@ export function KeyMoment({ lesson, engine, last, say, onResult, onNext }: Props
   const board = ((): Pick<React.ComponentProps<typeof Chessboard>, 'fen' | 'lastMove' | 'hints' | 'badge' | 'highlights'> => {
     // A missed chance is shown from before the move: what you played, and what was there.
     if (beat === 1 && missed)
-      return { fen: lesson.fen, lastMove: lesson.lastMove, hints: [arrow(lesson.played.uci, 'alt'), arrow(lesson.best.uci, 'green')] };
+      return { fen: lesson.fen, lastMove: lesson.lastMove, hints: [arrow(lesson.played.uci, 'alt'), arrow(lesson.best.uci, 'best')] };
     if (beat === 1)
       return {
         fen: lesson.fenAfterPlayed,
@@ -139,8 +139,8 @@ export function KeyMoment({ lesson, engine, last, say, onResult, onNext }: Props
     if (beat !== null)
       return {
         fen: best,
-        lastMove: arrow(lesson.best.uci, 'green'),
-        hints: [arrow(lesson.best.uci, 'green')],
+        lastMove: arrow(lesson.best.uci, 'best'),
+        hints: [arrow(lesson.best.uci, 'best')],
         badge: { square: lesson.best.uci.slice(2, 4), text: '✓', color: theme.correct },
       };
     if (phase.at === 'wrong' || phase.at === 'checking')

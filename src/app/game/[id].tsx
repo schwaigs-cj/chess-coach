@@ -209,7 +209,7 @@ function Clean({ game, analysis, say }: { game: ImportedGame; analysis: GameAnal
                 fen={shown.move.fenBefore}
                 size={boardSize}
                 orientation={game.userColor}
-                hints={[{ from: shown.move.uci.slice(0, 2), to: shown.move.uci.slice(2, 4), tone: 'green' }]}
+                hints={[{ from: shown.move.uci.slice(0, 2), to: shown.move.uci.slice(2, 4), tone: 'best' }]}
               />
             </View>
             <Card>

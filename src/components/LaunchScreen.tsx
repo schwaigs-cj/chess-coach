@@ -77,7 +77,7 @@ export function LaunchScreen() {
       <Animated.View
         style={[styles.curtain, { opacity: fade, transform: [{ translateY: up(curtain, height + TRAIL) }] }]}
       >
-        <View style={styles.trailTeal} />
+        <View style={styles.trailAmber} />
         <View style={styles.trailCoral} />
       </Animated.View>
       <Animated.View
@@ -101,7 +101,7 @@ export function LaunchScreen() {
 const styles = StyleSheet.create({
   curtain: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.ink },
   // The bands hang below the curtain, so they sweep up the screen behind it.
-  trailTeal: { position: 'absolute', left: 0, right: 0, top: '100%', height: 30, backgroundColor: theme.accent },
+  trailAmber: { position: 'absolute', left: 0, right: 0, top: '100%', height: 30, backgroundColor: theme.accent },
   trailCoral: { position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 30, height: 16, backgroundColor: theme.blunder },
   rocket: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
 });

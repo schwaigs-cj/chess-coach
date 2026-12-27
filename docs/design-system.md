@@ -6,23 +6,22 @@ This page says how to use them.
 
 ## The idea
 
-A pawn taking off like a rocket: the most ordinary piece on the board, going up. That is the
-player. Two colours do the work in the app: **teal is the action and the fix, coral is the
-mistake.** Everything else is a shade of the
-same night green as the board, so those two colours carry the screen.
+A pawn taking off like a rocket at dusk: the most ordinary piece on the board, going up. That is the
+player. Plum is the night and amber is the flame. Three colours do the work in the app: **amber is the
+action, sky blue is the right move, coral is the mistake.** There is no green anywhere.
 
 ## Logo
 
 | File | Use |
 | --- | --- |
-| `assets/brand/icon.svg` | The pawn on its dark tile. App icon, social image, anywhere with an unknown background. |
+| `assets/brand/icon.svg` | The pawn on its plum tile, with the flame spreading to the full width, like Home in small. App icon, social image, anywhere with an unknown background. |
 | `assets/brand/mark.svg` | The pawn alone, for dark surfaces. |
 | `assets/brand/mark-mono.svg` | One colour (white), for stamps and Android's themed icons. |
-| `<Logo />`, `<Mark />`, `<HomeButton />` in `src/components/Logo.tsx` | In the app. `Logo` adds the name, with "Buster" in teal. `HomeButton` is the mark in the top bar, which goes Home. |
+| `<Logo />`, `<Mark />`, `<HomeButton />` in `src/components/Logo.tsx` | In the app. `Logo` adds the name, with "Buster" in amber. `HomeButton` is the mark in the top bar, which goes Home. |
 
 - In the app the mark lives in the top bar only. The coach's messages don't carry it.
-- The pawn is always upright and off-white, with a coral flame and an amber core. No fins, no
-  tilt, no other colours.
+- The pawn is the one you play with: the same piece art as the board. It is always upright and
+  cream, with a coral flame and an amber core. No fins, no tilt, no other colours.
 - Keep clear space around it of at least the width of the pawn's head.
 - Don't place the two-colour mark on a light or busy background. Use the tile version there.
 - The name is always two words, both capitalised: Blunder Buster.
@@ -30,17 +29,18 @@ same night green as the board, so those two colours carry the screen.
 ## Motion
 
 The app opens with the pawn on a dark curtain. It rumbles, rockets up the screen, and pulls the
-curtain off after it, so the app is wiped into view from the bottom with a teal and a coral band
+curtain off after it, so the app is wiped into view from the bottom with an amber and a coral band
 trailing the edge (`src/components/LaunchScreen.tsx`). It runs once per start and takes about a
 second and a half. With Reduce Motion on, the curtain fades instead.
 
-On Home and at the end of the tour the pawn rises into place and hovers on its exhaust
+On Home the pawn rises out of the amber once, on a flame as wide as the screen
+(`src/components/Poster.tsx`). At the end of the tour it rises and hovers on its exhaust
 (`src/components/Rocket.tsx`). The tour's boards play their moves over and over. Both hold still
 with Reduce Motion on.
 
 Elsewhere motion is functional: pieces glide between squares, nothing bounces or loops.
 
-The one exception is finishing a lesson or a practice set: a single burst of teal, coral and amber
+The one exception is finishing a lesson or a practice set: a single burst of amber, coral and pink
 sparks (the rocket's exhaust) behind the finish card, under a second, once (`Burst` in
 `src/components/LessonBits.tsx`). It is skipped when Reduce Motion is on.
 
@@ -48,31 +48,33 @@ sparks (the rocket's exhaust) behind the finish card, under a second, once (`Bur
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `ink` | `#0B1716` | Text fields, the splash screen. (The icon files keep their own tile, `#1E1C19`.) |
-| `bg` | `#122724` | Screen background and header. |
-| `panel` | `#1B3530` | Cards and lists. |
-| `surface` | `#294842` | Secondary buttons, unselected chips, tiles on a card. |
-| `surfaceHigh` | `#3A5F57` | The current item in a list on `surface`. |
-| `border` | `#2B4A44` | Dividers, graph and bar tracks. |
-| `text` | `#F1F5F2` | Body text and headings. |
-| `textDim` | `#A9BFB8` | Supporting text. |
-| `textMuted` | `#86A098` | Least important text and neutral marks. Not for body copy. |
-| `accent` | `#2ED3B0` | The one action colour: primary buttons, links, selected chips, progress. |
-| `accentText` | `#0C2620` | Text on an `accent` fill. Never white. |
-| `blunder` / `danger` | `#F0604D` | Blunders, losses, errors, destructive actions. Never a primary action. |
-| `correct` / `lesson` | `#7CCB6B` / `#F0C15C` | The coach after a right answer, and the line to remember. |
+| `ink` | `#1E0B27` | Text fields, the splash screen. |
+| `bg` | `#2C1338` | Screen background and header. |
+| `panel` | `#3C1E4A` | Cards and lists. |
+| `surface` | `#543062` | Secondary buttons, unselected chips, tiles on a card. |
+| `surfaceHigh` | `#6B417B` | The current item in a list on `surface`. |
+| `border` | `#53325F` | Dividers, graph and bar tracks. |
+| `text` | `#FFF3E2` | Body text and headings. |
+| `textDim` | `#D0B8D2` | Supporting text. |
+| `textMuted` | `#AE93B5` | Least important text and neutral marks. Not for body copy. |
+| `accent` | `#FFB52E` | The one action colour: primary buttons, links, selected chips, progress. |
+| `accentText` | `#2C1338` | Text on `accent` and on any `feature` colour. Never white. |
+| `accentTrack` | `#DB8A14` | The empty part of a bar on `accent`. |
+| `blunder` / `danger` | `#FF5A45` | Blunders, losses, errors, destructive actions. Never a primary action. |
+| `correct` / `lesson` | `#86C8FF` / `#F3A7C4` | The coach after a right answer, and the line to remember. |
 | `tint.correct` / `.incorrect` / `.lesson` | dark fills | Behind the coach's text in those states. Always with a word as well ("Not quite"). |
 
-Move grades (`theme.grade`) run best to worst: `best` `#7CCB6B`, `good` `#A3CF94`,
-`inaccuracy` `#F0C15C`, `mistake` `#E6912C`, `blunder` `#F0604D`. Always pair a grade colour
+Move grades (`theme.grade`) run best to worst: `best` `#86C8FF`, `good` `#B9D9F2`,
+`inaccuracy` `#FFD36B`, `mistake` `#FF9747`, `blunder` `#FF5A45`. Cool is good and warm is bad, which also
+works for people who can't tell red from green. Always pair a grade colour
 with its word; colour alone is not enough.
 
-The board has its own calm sage and teal squares (`theme.board`), with amber for the last move, so it
-belongs to the app without competing with the accent. Pieces stay the classic set players know.
+The board is cream and soft purple (`theme.board`), with amber for the last move. Arrows are sky blue for
+the right move and coral for the mistake. Pieces stay the classic set players know.
 
-Each feature has a board of its own for small pictures (`theme.room`): lessons green, puzzles teal,
-openings blue, endgames gold, play pink. Anything with a coral arrow for a mistake in a game uses the
-real board, where the arrow shows best. Boards you play on are always the real one.
+Each feature has a colour (`theme.feature`) for its Home tile and its part of the tour. The lists for
+openings and endgames also have a board of their own (`theme.room`). Boards you play on are always the
+real one.
 
 ## Type
 
@@ -82,7 +84,8 @@ own font family, so never add `fontWeight` to those.
 
 | Style | Size / line | Font | Use |
 | --- | --- | --- | --- |
-| `hero` | 96 / 96 | Gabarito 800 | The rating on Home, a final score. |
+| `poster` / `posterShort` | 148 / 128, 112 / 96 | Gabarito 800 | The rating on Home, and on short screens. |
+| `hero` | 96 / 96 | Gabarito 800 | A final score. |
 | `display` | 48 / 52 | Gabarito 800 | One big number or line. |
 | `headline` | 32 / 36 | Gabarito 800 | A page's own title, statistics. |
 | `title` | 23 / 28 | Gabarito 800 | Sections and main cards. |
@@ -102,8 +105,9 @@ own font family, so never add `fontWeight` to those.
 
 ## Components
 
-- **Button** (`src/components/Button.tsx`): one primary (teal, dark text) per screen; `secondary`
-  (`surface`) for the other real choice, `quiet` (text only) for ways out. `IconButton` for icons.
+- **Button** (`src/components/Button.tsx`): one primary (amber, dark text) per screen; `secondary`
+  (`surface`) for the other real choice, `quiet` (text only) for ways out. `onAccent` swaps the colours
+  for a button on amber. `IconButton` for icons.
 - **Card** (`src/components/Card.tsx`): `panel` fill, no border and no shadow. `ListGroup` and
   `ListRow` for places to go.
 - **Icon** (`src/components/Icon.tsx`): line icons drawn in the app, no icon font.
@@ -113,10 +117,9 @@ own font family, so never add `fontWeight` to those.
 - **Screen, Section, Empty, BoardScreen, Column** (`src/components/Screen.tsx`): the layout of every
   page. `Screen` for pages you read, `BoardScreen` with `Column` for pages you play on. `Empty` says
   what will be there and gives the one button that gets it.
-- **MiniBoard, PositionRow, SceneTile**: a real position as a picture, alone, as a list row and as a
-  Home tile. `src/lib/scenes` picks the position and the part of the board to show.
-- **Stats**: up to three numbers with what they count. **RankClimb**: the rating as a pawn's walk to
-  promotion. **Field**: a text box. **TextLink**: a small action beside the main one.
+- **MiniBoard, PositionRow**: a real position as a picture, alone and as a list row. `src/lib/scenes` picks the position and the part of the board to show.
+- **Stats**: up to three numbers with what they count. **RatingBar**: the rating between two
+  round numbers. **PieceTile**: a way to practise on Home, just a name and its piece. **Field**: a text box. **TextLink**: a small action beside the main one.
 - **Progress and bars**: `border` track, `accent` fill; a grade colour when the bar shows a grade.
 
 ## Voice
@@ -131,10 +134,12 @@ only when asking about it, no percentages, one idea per message. The words live 
 
 ## Home and the tour
 
-The two showpiece screens, on the plain background. The rocket is drawn in the logo's flat colours, and
-on Home its flame runs behind the main card, so the pawn takes off from the player's own board.
-Home is the rating, the rocket, one mission card with
-the player's own mistake on the board, their last loss, and a `SceneTile` per feature; everything else is in the menu. The tour (`src/app/welcome.tsx`) opens by
+The two showpiece screens. Home is a poster (`src/components/Poster.tsx`): the pawn you play with takes
+off on a flame as wide as the screen, and the flame holds the rating and today's one task. The pawn
+takes the height the words leave free, so the button stays on the first screen of any iPhone the app runs on, from the SE up. When the task comes
+from a piece moved to where something cheaper takes it, the headline says so ("Your queen walked into a
+pawn", `walkedInto` in `src/lib/scenes`). Below it are a `PieceTile` per feature and the last loss.
+Everything else is in the menu. The tour (`src/app/welcome.tsx`) opens by
 itself once, for someone with no account, games or placement, and starts with a checkmate to play.
 Its steps are in `src/components/tourSteps.ts`.
 

@@ -23,7 +23,7 @@ function Exhaust({ width, height }: { width: number; height: number }) {
   return (
     <Svg width={width} height={height}>
       <Path d={flame(width, height, 0.25, 1)} fill={theme.blunder} />
-      <Path d={flame(width, height, 0.14, 0.66)} fill={theme.lesson} />
+      <Path d={flame(width, height, 0.14, 0.66)} fill={theme.accent} />
     </Svg>
   );
 }

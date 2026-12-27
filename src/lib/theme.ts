@@ -2,76 +2,77 @@
  * Blunder Buster design tokens. The reference, with usage rules, is
  * docs/design-system.md; the logo is built by scripts/make-icons.mjs.
  *
- * Two colours do the work: `accent` (teal) is the action and the fix,
+ * The colours are a rocket at dusk: plum for the night, amber for the flame.
+ * `accent` (amber) is the action, `correct` (sky blue) is the right move and
  * `blunder` (coral) is the mistake. Coral is never used for actions.
- * Every surface is a shade of the board's own green.
  */
 export const theme = {
   // Surfaces, darkest to lightest.
-  ink: '#0B1716',
-  panel: '#1B3530',
-  bg: '#122724',
-  surface: '#294842',
-  surfaceHigh: '#3A5F57',
-  border: '#2B4A44',
+  ink: '#1E0B27',
+  bg: '#2C1338',
+  panel: '#3C1E4A',
+  surface: '#543062',
+  surfaceHigh: '#6B417B',
+  border: '#53325F',
 
   // Text.
-  text: '#F1F5F2',
-  textDim: '#A9BFB8',
-  textMuted: '#86A098',
+  text: '#FFF3E2',
+  textDim: '#D0B8D2',
+  textMuted: '#AE93B5',
 
   // Brand.
-  accent: '#2ED3B0',
-  accentText: '#0C2620',
-  blunder: '#F0604D',
-  danger: '#F0604D',
+  accent: '#FFB52E',
+  /** The empty part of a bar on `accent`. */
+  accentTrack: '#DB8A14',
+  /** Text on `accent`, and on any of the `feature` colours. */
+  accentText: '#2C1338',
+  blunder: '#FF5A45',
+  danger: '#FF5A45',
 
   // Results: what the coach shows after a try. Each has a fill to sit behind text.
-  correct: '#7CCB6B',
-  lesson: '#F0C15C',
-  tint: { correct: '#26482F', incorrect: '#4B2C2C', lesson: '#44401F' },
+  correct: '#86C8FF',
+  lesson: '#F3A7C4',
+  tint: { correct: '#29406B', incorrect: '#551A2C', lesson: '#5E2A58' },
   /** Marks on a coloured badge. */
-  onBadge: '#ffffff',
+  onBadge: '#2C1338',
 
-  // Move grades, best to worst. Lightness falls with quality so they can be
-  // told apart without relying on hue.
+  // Move grades, best to worst: cool for good moves, warm for bad ones, so
+  // they can be told apart without relying on red and green.
   grade: {
-    best: '#7CCB6B',
-    good: '#A3CF94',
-    inaccuracy: '#F0C15C',
-    mistake: '#E6912C',
-    blunder: '#F0604D',
+    best: '#86C8FF',
+    good: '#B9D9F2',
+    inaccuracy: '#FFD36B',
+    mistake: '#FF9747',
+    blunder: '#FF5A45',
   },
 
   // Extra review labels shown on the game review screen.
   label: {
-    brilliant: '#2ED3B0',
-    great: '#5FA8E8',
-    excellent: '#96BC4B',
-    book: '#C9A57A',
-    miss: '#E2789A',
+    brilliant: '#C9A0FF',
+    great: '#5FB2F5',
+    excellent: '#A3D2F7',
+    book: '#D9B48A',
+    miss: '#F082AC',
   },
 
-  // One colour per feature.
-  feature: { review: '#F0604D', lessons: '#7CCB6B', puzzles: '#2ED3B0', openings: '#5FA8E8', endgames: '#F0C15C', play: '#E2789A' },
+  // One colour per feature. All are light enough to carry `accentText`.
+  feature: { review: '#FF8A4C', lessons: '#FFF3E2', puzzles: '#FF5A45', openings: '#FFB52E', endgames: '#F3A7C4', play: '#B58AD6' },
 
-  /** A feature's own board: its colour at the strength of the real board's squares. For small pictures only. */
+  /** A feature's own board, for small pictures in its lists. */
   room: {
-    lessons: { light: '#E1EAD7', dark: '#6A9058' },
-    puzzles: { light: '#D9E8E1', dark: '#4F8F82' },
-    openings: { light: '#DBE6EE', dark: '#557FA3' },
-    endgames: { light: '#F0E7D0', dark: '#A98848' },
-    play: { light: '#F0DEE5', dark: '#A3677F' },
+    lessons: { light: '#FBE6C6', dark: '#9C6697' },
+    openings: { light: '#FBE6C6', dark: '#CC8B2C' },
+    endgames: { light: '#FBE6C6', dark: '#CC7499' },
   },
 
   board: {
-    light: '#D9E8E1',
-    dark: '#4F8F82',
-    selected: 'rgba(46, 211, 176, 0.8)',
-    lastMove: 'rgba(240, 193, 92, 0.6)',
+    light: '#FBE6C6',
+    dark: '#9C6697',
+    selected: 'rgba(255, 181, 46, 0.9)',
+    lastMove: 'rgba(255, 181, 46, 0.55)',
     premove: 'rgba(214, 79, 62, 0.75)',
-    check: 'rgba(224, 64, 48, 0.7)',
-    hint: 'rgba(12, 38, 32, 0.55)',
+    check: 'rgba(224, 48, 40, 0.75)',
+    hint: 'rgba(44, 19, 56, 0.55)',
   },
 } as const;
 
@@ -82,7 +83,7 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 6, md: 12, lg: 16, pill: 999 } as const;
 
 /** Fixed sizes: the smallest tap target, buttons, icons and thin bars. */
-export const size = { tap: 44, button: 52, icon: 22, badge: 20, bar: 8, evalBar: 14, dot: 8, edge: 4, column: 560, tileIcon: 28, thumb: 76, clock: 92 } as const;
+export const size = { tap: 44, button: 52, icon: 22, badge: 20, bar: 8, evalBar: 14, ratingBar: 272, dot: 8, edge: 4, column: 560, tileIcon: 28, tile: 128, tilePiece: 104, thumb: 76, clock: 92 } as const;
 
 /** Below this height the coach's text gets smaller, so the board and buttons still fit. */
 export const SHORT_SCREEN = 700;
@@ -96,6 +97,8 @@ export const font = { heavy: 'Gabarito_800ExtraBold', bold: 'Gabarito_700Bold' }
 
 /** Text styles. */
 export const type = {
+  poster: { fontFamily: font.heavy, fontSize: 148, lineHeight: 128, letterSpacing: -4 },
+  posterShort: { fontFamily: font.heavy, fontSize: 112, lineHeight: 96, letterSpacing: -3 },
   hero: { fontFamily: font.heavy, fontSize: 96, lineHeight: 96 },
   display: { fontFamily: font.heavy, fontSize: 48, lineHeight: 52 },
   headline: { fontFamily: font.heavy, fontSize: 32, lineHeight: 36 },

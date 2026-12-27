@@ -238,7 +238,7 @@ export function Chessboard({
       return FILES[white ? col : 7 - col] + (white ? 8 - row : row + 1);
     };
     const toneOf = (e: MouseEvent): Tone =>
-      e.shiftKey ? 'green' : e.altKey ? 'blue' : e.ctrlKey ? 'alt' : 'default';
+      e.shiftKey ? 'best' : e.altKey ? 'blue' : e.ctrlKey ? 'alt' : 'default';
 
     let start: { square: string; tone: Tone } | null = null;
 
@@ -396,7 +396,7 @@ export function Chessboard({
                   <View style={[StyleSheet.absoluteFill, { backgroundColor: ZONE_COLOR }]} testID={`zone-${square}`} />
                 )}
                 {highlights?.includes(square) && (
-                  <View style={[StyleSheet.absoluteFill, { backgroundColor: MARK_COLOR.green }]} testID={`highlight-${square}`} />
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: MARK_COLOR.best }]} testID={`highlight-${square}`} />
                 )}
                 {marks[square] && (
                   <View style={[StyleSheet.absoluteFill, { backgroundColor: MARK_COLOR[marks[square]] }]} />

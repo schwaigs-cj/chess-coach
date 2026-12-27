@@ -5,7 +5,7 @@ import { radius, size, space, theme, type } from '../lib/theme';
 // Small pieces of the lesson screens: a step bar, a before/after chances bar
 // and a one-shot burst for finishing.
 
-/** A row of segments: done (teal), current (lighter), to come (track). */
+/** A row of segments: done (amber), current (lighter), to come (track). */
 export function StepBar({ total, done, testID }: { total: number; done: number; testID?: string }) {
   return (
     <View style={styles.steps} testID={testID} accessibilityLabel={`Step ${Math.min(done + 1, total)} of ${total}`}>

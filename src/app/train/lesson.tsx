@@ -284,7 +284,7 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
 
   function undo() {
     setAttempt(null);
-    setArrows(hintLevel >= 3 ? [toArrow(lesson.best, 'green')] : undefined);
+    setArrows(hintLevel >= 3 ? [toArrow(lesson.best, 'best')] : undefined);
     show(lesson.fen, lesson.lastMove);
   }
 
@@ -345,10 +345,10 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
     setHintLevel(level);
     if (phase === 'payoff' && payoff?.follow) {
       setFollowHint(true);
-      setArrows([toArrow(payoff.follow, 'green')]);
+      setArrows([toArrow(payoff.follow, 'best')]);
       return;
     }
-    if (level === 3) setArrows([toArrow(lesson.best, 'green')]);
+    if (level === 3) setArrows([toArrow(lesson.best, 'best')]);
   }
 
   async function finish() {

@@ -11,6 +11,8 @@ type Props = {
   started: boolean;
   /** Style of the main button. */
   variant?: 'primary' | 'secondary';
+  /** On an amber background. */
+  onAccent?: boolean;
 };
 
 /**
@@ -18,23 +20,25 @@ type Props = {
  * past one batch the main button only takes the most recent games and a
  * second button offers the whole lot.
  */
-export function AnalyseButtons({ games, unanalysed, started, variant = 'primary' }: Props) {
+export function AnalyseButtons({ games, unanalysed, started, variant = 'primary', onAccent }: Props) {
   if (!analysisAvailable || unanalysed <= 0) return null;
   const plural = (n: number) => `${n.toLocaleString()} game${n === 1 ? '' : 's'}`;
 
   if (unanalysed <= RECENT_BATCH) {
-    return <Button title={`Analyse ${plural(unanalysed)}`} variant={variant} onPress={() => enqueueUnanalysed(games)} />;
+    return <Button title={`Analyse ${plural(unanalysed)}`} variant={variant} onAccent={onAccent} onPress={() => enqueueUnanalysed(games)} />;
   }
   return (
     <>
       <Button
         title={started ? `Analyse ${RECENT_BATCH} more recent games` : `Analyse your last ${RECENT_BATCH} games`}
         variant={variant}
+        onAccent={onAccent}
         onPress={() => enqueueUnanalysed(games, RECENT_BATCH)}
       />
       <Button
         title={`Analyse all ${plural(unanalysed)} (slow)`}
         variant="secondary"
+        onAccent={onAccent}
         onPress={() => enqueueUnanalysed(games)}
       />
     </>

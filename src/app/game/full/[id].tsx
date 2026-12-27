@@ -388,8 +388,8 @@ export default function FullGame() {
     : viewingBest
     ? [
         shownStep
-          ? { from: shownStep.from, to: shownStep.to, tone: shownStep.color === verdict.color ? ('green' as const) : ('alt' as const) }
-          : { from: verdict.bestUci!.slice(0, 2), to: verdict.bestUci!.slice(2, 4), tone: 'green' as const },
+          ? { from: shownStep.from, to: shownStep.to, tone: shownStep.color === verdict.color ? ('best' as const) : ('alt' as const) }
+          : { from: verdict.bestUci!.slice(0, 2), to: verdict.bestUci!.slice(2, 4), tone: 'best' as const },
       ]
     : viewingConsequence && shownStep
       ? [{ from: shownStep.from, to: shownStep.to, tone: shownStep.color === game.userColor ? ('blue' as const) : ('alt' as const) }]
