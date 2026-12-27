@@ -28,6 +28,7 @@ const FILES = [
   'app/train/technique/[id].tsx',
   'app/welcome.tsx',
   'components/AnalyseButtons.tsx',
+  'components/BoardPicker.tsx',
   'components/Button.tsx',
   'components/Card.tsx',
   'components/Chip.tsx',

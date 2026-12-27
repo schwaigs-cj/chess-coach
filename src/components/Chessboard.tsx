@@ -3,6 +3,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'r
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { BoardArrows, MARK_COLOR, type Arrow, type Tone } from './BoardArrows';
 import { Piece } from './Piece';
+import { useBoardColor } from '../lib/boardColor';
 import { theme } from '../lib/theme';
 
 export type BoardMove = { from: Square; to: Square; promotion?: 'q' };
@@ -197,6 +198,7 @@ export function Chessboard({
   highlights,
   zone,
 }: Props) {
+  const squares = theme.boards[useBoardColor()];
   const chess = useMemo(() => new Chess(fen), [fen]);
   const [selected, setSelected] = useState<Square | null>(null);
 
@@ -368,7 +370,7 @@ export function Chessboard({
             const dark = (FILES.indexOf(file) + rank) % 2 === 1;
             const target = targets.find((m) => m.to === square);
             const isCapture = target && (chess.get(square) || target.isEnPassant());
-            const labelColor = dark ? theme.board.light : theme.board.dark;
+            const labelColor = dark ? squares.light : squares.dark;
             const overlay =
               square === checkedKing
                 ? theme.board.check
@@ -388,7 +390,7 @@ export function Chessboard({
                 style={{
                   width: sq,
                   height: sq,
-                  backgroundColor: dark ? theme.board.dark : theme.board.light,
+                  backgroundColor: dark ? squares.dark : squares.light,
                 }}
               >
                 {overlay && <View style={[StyleSheet.absoluteFill, { backgroundColor: overlay }]} />}

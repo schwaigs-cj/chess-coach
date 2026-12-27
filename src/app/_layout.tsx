@@ -1,5 +1,6 @@
 import { Gabarito_700Bold } from '@expo-google-fonts/gabarito/700Bold';
 import { Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito/800ExtraBold';
+import { useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -7,13 +8,19 @@ import { EngineHost } from '../components/EngineHost';
 import { LaunchScreen } from '../components/LaunchScreen';
 import { HomeButton } from '../components/Logo';
 import { AuthProvider } from '../lib/auth';
+import { loadBoardColor } from '../lib/boardColor';
 import { theme, type } from '../lib/theme';
 
 export default function RootLayout() {
   // The native splash stays up until the first render, so nothing shows in the wrong font.
   // If the font can't load, the app opens in the system font.
   const [loaded, failed] = useFonts({ Gabarito_700Bold, Gabarito_800ExtraBold });
-  if (!loaded && !failed) return null;
+  // Read before anything shows, so no board changes colour in front of you.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    loadBoardColor().finally(() => setReady(true));
+  }, []);
+  if ((!loaded && !failed) || !ready) return null;
 
   return (
     <AuthProvider>

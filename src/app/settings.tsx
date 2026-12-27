@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
+import { BoardPicker } from '../components/BoardPicker';
 import { Button } from '../components/Button';
 import { Card, ListGroup, ListRow } from '../components/Card';
 import { Chip } from '../components/Chip';
@@ -10,6 +11,7 @@ import { TextLink } from '../components/TextLink';
 import { Txt } from '../components/Txt';
 import { cancelAnalysis } from '../lib/analysis/queue';
 import { useAuth } from '../lib/auth';
+import { loadBoardColor } from '../lib/boardColor';
 import { clearAllGameData } from '../lib/gameStore';
 import { useCoachVoice } from '../lib/coach/voice';
 import { STORAGE_KEYS } from '../lib/settings';
@@ -98,6 +100,9 @@ export default function SettingsScreen() {
         </View>
       )}
 
+      <Section title="Board color" note="Used for every board in the app." />
+      <BoardPicker />
+
       <Section title="On this device" />
       <ListGroup plain>
         <Confirm
@@ -117,6 +122,7 @@ export default function SettingsScreen() {
             cancelAnalysis();
             await clearAllGameData();
             await AsyncStorage.multiRemove(STORAGE_KEYS);
+            await loadBoardColor();
             setMessage('Everything stored on this device has been deleted.');
           }}
         />

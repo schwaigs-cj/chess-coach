@@ -70,8 +70,9 @@ Move grades (`theme.grade`) run best to worst: `best` `#86C8FF`, `good` `#B9D9F2
 works for people who can't tell red from green. Always pair a grade colour
 with its word; colour alone is not enough.
 
-The board is the classic light and dark brown (`theme.board`), with amber for the last move, so it stays
-apart from the plum around it. Arrows are sky blue for the right move and coral for the mistake. Pieces
+The board is the classic light and dark brown, so it stays apart from the plum around it. Settings also
+offers purple and stone gray (`theme.boards`, `useBoardColor`). Every board follows the choice, and the
+marks on it (`theme.board`) are the same on all three: amber for the last move. Arrows are sky blue for the right move and coral for the mistake. Pieces
 stay the classic set players know, with our own pawn (`assets/pieces/pl.svg`). Small pictures of a
 position use the same squares.
 

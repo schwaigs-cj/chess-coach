@@ -58,9 +58,15 @@ export const theme = {
   // One colour per feature. All are light enough to carry `accentText`.
   feature: { review: '#FF8A4C', lessons: '#FFF3E2', puzzles: '#FF5A45', openings: '#FFB52E', endgames: '#F3A7C4', play: '#B58AD6' },
 
+  /** The squares, by the colour picked in Settings (`useBoardColor`). Brown is the default. */
+  boards: {
+    brown: { light: '#F0D9B5', dark: '#B58863' },
+    purple: { light: '#FBE6C6', dark: '#9C6697' },
+    stone: { light: '#EDE6E3', dark: '#8F8794' },
+  },
+
+  /** What goes on top of a square, the same on every board. */
   board: {
-    light: '#F0D9B5',
-    dark: '#B58863',
     selected: 'rgba(255, 181, 46, 0.9)',
     lastMove: 'rgba(255, 181, 46, 0.55)',
     premove: 'rgba(214, 79, 62, 0.75)',
@@ -76,7 +82,7 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 6, md: 12, lg: 16, pill: 999 } as const;
 
 /** Fixed sizes: the smallest tap target, buttons, icons and thin bars. */
-export const size = { tap: 44, button: 52, icon: 22, badge: 20, bar: 8, evalBar: 14, ratingBar: 272, dot: 8, edge: 4, column: 560, tileIcon: 28, tile: 140, tilePiece: 168, thumb: 76, clock: 92 } as const;
+export const size = { tap: 44, button: 52, icon: 22, badge: 20, bar: 8, evalBar: 14, ratingBar: 272, dot: 8, edge: 4, column: 560, tileIcon: 28, tile: 140, tilePiece: 168, thumb: 76, swatch: 88, clock: 92 } as const;
 
 /** Below this height the coach's text gets smaller, so the board and buttons still fit. */
 export const SHORT_SCREEN = 700;
