@@ -70,13 +70,12 @@ Move grades (`theme.grade`) run best to worst: `best` `#86C8FF`, `good` `#B9D9F2
 works for people who can't tell red from green. Always pair a grade colour
 with its word; colour alone is not enough.
 
-The board is cream and soft purple (`theme.board`), with amber for the last move. Arrows are sky blue for
-the right move and coral for the mistake. Pieces stay the classic set players know, with
-our own pawn (`assets/pieces/pl.svg`).
+The board is the classic light and dark brown (`theme.board`), with amber for the last move, so it stays
+apart from the plum around it. Arrows are sky blue for the right move and coral for the mistake. Pieces
+stay the classic set players know, with our own pawn (`assets/pieces/pl.svg`). Small pictures of a
+position use the same squares.
 
-Each feature has a colour (`theme.feature`) for its Home tile and its part of the tour. The lists for
-openings and endgames also have a board of their own (`theme.room`). Boards you play on are always the
-real one.
+Each feature has a colour (`theme.feature`) for its Home tile and its part of the tour.
 
 ## Type
 

@@ -73,7 +73,7 @@ export default function Lessons() {
       {next && upNext && (
         <Card testID="lessons-next">
           <View style={styles.next}>
-            <MiniBoard scene={lessonScene(upNext)} width={size.clock} tone={theme.room.lessons} />
+            <MiniBoard scene={lessonScene(upNext)} width={size.clock} />
             <View style={styles.fill}>
               <Txt variant="title">
                 {next.kind === 'practice'
@@ -178,7 +178,6 @@ function UnitLessons({ unit, lessons, stage, expanded, onToggle }: UnitProps) {
           <PositionRow
             key={lesson.id}
             scene={lessonScene(lesson)}
-            tone={theme.room.lessons}
             title={`Move ${moveNo(lesson)} against ${lesson.opponent}`}
             detail={`${lesson.played.san} was a ${lesson.cls === 'blunder' ? 'blunder' : 'mistake'}`}
             state={s === 'new' ? undefined : { text: STAGE[s].label, color: STAGE[s].color }}

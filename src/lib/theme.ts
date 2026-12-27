@@ -58,16 +58,9 @@ export const theme = {
   // One colour per feature. All are light enough to carry `accentText`.
   feature: { review: '#FF8A4C', lessons: '#FFF3E2', puzzles: '#FF5A45', openings: '#FFB52E', endgames: '#F3A7C4', play: '#B58AD6' },
 
-  /** A feature's own board, for small pictures in its lists. */
-  room: {
-    lessons: { light: '#FBE6C6', dark: '#9C6697' },
-    openings: { light: '#FBE6C6', dark: '#CC8B2C' },
-    endgames: { light: '#FBE6C6', dark: '#CC7499' },
-  },
-
   board: {
-    light: '#FBE6C6',
-    dark: '#9C6697',
+    light: '#F0D9B5',
+    dark: '#B58863',
     selected: 'rgba(255, 181, 46, 0.9)',
     lastMove: 'rgba(255, 181, 46, 0.55)',
     premove: 'rgba(214, 79, 62, 0.75)',

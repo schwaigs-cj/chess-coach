@@ -7,7 +7,6 @@ import { Txt } from './Txt';
 
 type Props = {
   scene: Scene;
-  tone?: { light: string; dark: string };
   title: string;
   detail?: string;
   /** A third line, for where the player stands with it. */
@@ -19,10 +18,10 @@ type Props = {
 };
 
 /** Something to open, shown by its position. The list row for games, lessons, openings and drills. */
-export function PositionRow({ scene, tone, title, detail, state, aside, onPress, testID }: Props) {
+export function PositionRow({ scene, title, detail, state, aside, onPress, testID }: Props) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" testID={testID} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <MiniBoard scene={scene} width={size.thumb} tone={tone} />
+      <MiniBoard scene={scene} width={size.thumb} />
       <View style={styles.words}>
         <Txt variant="heading" numberOfLines={2}>
           {title}

@@ -17,14 +17,12 @@ type Props = {
   width: number;
   cols?: number;
   rows?: number;
-  /** The colour of its squares: one of `theme.room`, or the real board's. */
-  tone?: { light: string; dark: string };
   /** Runs to the edges of whatever holds it, which rounds the corners. */
   bleed?: boolean;
 };
 
 /** A still picture of part of a position: the piece of the board that matters. Not for playing on. */
-export function MiniBoard({ scene, width, tone = theme.board, bleed, ...rest }: Props) {
+export function MiniBoard({ scene, width, bleed, ...rest }: Props) {
   const { fen, orientation, focus, arrow } = scene;
   let { cols = 4, rows = 4 } = rest;
   if (scene.all && cols === rows) cols = rows = sideFor(fen, orientation, cols);
@@ -37,8 +35,8 @@ export function MiniBoard({ scene, width, tone = theme.board, bleed, ...rest }: 
       .map((p) => ({ ...p, col: p.col - crop.col, row: p.row - crop.row }))
       .filter((p) => p.col >= 0 && p.col < cols && p.row >= 0 && p.row < rows)
       .map((p) => `<g transform="translate(${p.col * UNIT} ${p.row * UNIT})">${ART[p.piece]}</g>`);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cols * UNIT} ${rows * UNIT}"><rect width="${cols * UNIT}" height="${rows * UNIT}" fill="${tone.light}"/><path d="${dark}" fill="${tone.dark}"/>${pieces.join('')}</svg>`;
-  }, [fen, orientation, cols, rows, crop, tone.light, tone.dark]);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cols * UNIT} ${rows * UNIT}"><rect width="${cols * UNIT}" height="${rows * UNIT}" fill="${theme.board.light}"/><path d="${dark}" fill="${theme.board.dark}"/>${pieces.join('')}</svg>`;
+  }, [fen, orientation, cols, rows, crop]);
   const sq = width / cols;
   return (
     // The words beside it say what it shows, so screen readers skip the picture.

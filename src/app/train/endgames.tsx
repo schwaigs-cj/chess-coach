@@ -46,7 +46,6 @@ export default function Endgames() {
           <PositionRow
             key={endgame.id}
             scene={DRILL_SCENES.get(endgame.id)!}
-            tone={theme.room.endgames}
             title={endgame.title}
             detail={!card && endgame.from > rating ? `${goal}, for ${endgame.from} and up` : goal}
             state={!card ? undefined : card.due <= now ? { text: 'Due for review', color: theme.lesson } : { text: 'Done', color: theme.accent }}

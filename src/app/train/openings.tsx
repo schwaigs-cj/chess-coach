@@ -22,7 +22,6 @@ function Row({ line, deck, note }: { line: OpeningLine; deck: Deck; note?: strin
   return (
     <PositionRow
       scene={openingScene(line)}
-      tone={theme.room.openings}
       title={line.name}
       detail={`${Math.ceil(line.moves.split(' ').length / 2)} moves as ${line.side === 'w' ? 'White' : 'Black'}${note ? `, ${note}` : ''}`}
       state={status(line, deck, Date.now())}
