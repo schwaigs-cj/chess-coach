@@ -1,10 +1,9 @@
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '../components/Button';
 import { ListGroup, ListRow } from '../components/Card';
 import { Icon } from '../components/Icon';
-import { Sky } from '../components/Sky';
 import { Txt } from '../components/Txt';
 import { useAuth } from '../lib/auth';
 import { LEAK_INFO } from '../lib/coach/advice';
@@ -15,7 +14,6 @@ import { radius, size, space, theme } from '../lib/theme';
 
 /** Everything that isn't training: who you are, your games and progress, then the app itself. */
 export default function Menu() {
-  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { configured, session } = useAuth();
   const { games, analyses, accounts, placement, profile, level } = useCoachData();
@@ -25,7 +23,6 @@ export default function Menu() {
 
   return (
     <View style={styles.screen}>
-      <Sky width={width} height={height} horizon={0.8} glowX={0.2} glowY={0.12} floor={0.6} clear={0.6} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.xl }]}>
         <View style={styles.column}>
           <View style={styles.top}>

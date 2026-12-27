@@ -70,8 +70,8 @@ export function ListRow({ title, detail, icon, color = theme.accent, off, onPres
 const styles = StyleSheet.create({
   card: { backgroundColor: theme.panel, borderRadius: radius.lg, padding: space.lg, gap: space.md },
   group: { gap: space.sm },
-  list: { backgroundColor: theme.sky.card, borderRadius: radius.lg, overflow: 'hidden' },
-  line: { height: StyleSheet.hairlineWidth, backgroundColor: theme.sky.track, marginLeft: space.lg + size.tap + space.md },
+  list: { backgroundColor: theme.panel, borderRadius: radius.lg, overflow: 'hidden' },
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: theme.surface, marginLeft: space.lg + size.tap + space.md },
   linePlain: { marginLeft: space.lg },
   badge: { width: size.tap, height: size.tap, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   badgeFill: { opacity: 0.2 },

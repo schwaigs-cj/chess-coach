@@ -9,7 +9,7 @@ This page says how to use them.
 A pawn taking off like a rocket: the most ordinary piece on the board, going up. That is the
 player. Two colours do the work in the app: **teal is the action and the fix, coral is the
 mistake.** Everything else is a shade of the
-same night green as the sky and the board, so those two colours carry the screen.
+same night green as the board, so those two colours carry the screen.
 
 ## Logo
 
@@ -48,7 +48,7 @@ sparks (the rocket's exhaust) behind the finish card, under a second, once (`Bur
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `ink` | `#0B1716` | The top of the night sky, text fields, the splash screen. (The icon files keep their own tile, `#1E1C19`.) |
+| `ink` | `#0B1716` | Text fields, the splash screen. (The icon files keep their own tile, `#1E1C19`.) |
 | `bg` | `#122724` | Screen background and header. |
 | `panel` | `#1B3530` | Cards and lists. |
 | `surface` | `#294842` | Secondary buttons, unselected chips, tiles on a card. |
@@ -131,10 +131,10 @@ only when asking about it, no percentages, one idea per message. The words live 
 
 ## Home and the tour
 
-The two showpiece screens. Both stand on `Sky` (`src/components/Sky.tsx`): a night sky over a
-chessboard running to the horizon, with one glow in the colour of what's on screen
-(`theme.feature` has a colour per feature). Home is the rating, the rocket, one mission card with
-the player's own mistake on the board, their last loss, and a `SceneTile` per feature; everything else is in the menu, on the same sky. The tour (`src/app/welcome.tsx`) opens by
+The two showpiece screens, on the plain background. The rocket is drawn in the logo's flat colours, and
+on Home its flame runs behind the main card, so the pawn takes off from the player's own board.
+Home is the rating, the rocket, one mission card with
+the player's own mistake on the board, their last loss, and a `SceneTile` per feature; everything else is in the menu. The tour (`src/app/welcome.tsx`) opens by
 itself once, for someone with no account, games or placement, and starts with a checkmate to play.
 Its steps are in `src/components/tourSteps.ts`.
 
@@ -143,6 +143,7 @@ Its steps are in `src/components/tourSteps.ts`.
 - Show a position where another app would show an icon, and make it a true one: the user's own
   mistake, the end of the opening line, the start of the drill.
 - Lists are plain rows with a board, not a card each. Cards are for the thing to do next.
+- Flat colour only. No glows, gradients, stars or fading scenery behind the content.
 - No line on the left edge of a card, no capitals for labels, no strings joined with dots. Write the
   sentence instead ("Dec 27, rapid, as White").
 - A button says what happens ("Start the lesson"), on one line.

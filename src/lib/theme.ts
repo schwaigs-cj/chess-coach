@@ -4,7 +4,7 @@
  *
  * Two colours do the work: `accent` (teal) is the action and the fix,
  * `blunder` (coral) is the mistake. Coral is never used for actions.
- * Every surface is a shade of the green the board and the night sky share.
+ * Every surface is a shade of the board's own green.
  */
 export const theme = {
   // Surfaces, darkest to lightest.
@@ -52,8 +52,7 @@ export const theme = {
     miss: '#E2789A',
   },
 
-  // Home and the first-login tour: a night sky, and one colour per feature.
-  sky: { top: '#0B1716', middle: '#12302C', star: '#ffffff', card: 'rgba(27, 53, 48, 0.94)', track: 'rgba(255, 255, 255, 0.18)' },
+  // One colour per feature.
   feature: { review: '#F0604D', lessons: '#7CCB6B', puzzles: '#2ED3B0', openings: '#5FA8E8', endgames: '#F0C15C', play: '#E2789A' },
 
   /** A feature's own board: its colour at the strength of the real board's squares. For small pictures only. */

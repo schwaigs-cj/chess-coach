@@ -13,7 +13,6 @@ import { RankClimb } from '../components/RankClimb';
 import { Rocket } from '../components/Rocket';
 import { SceneTile } from '../components/SceneTile';
 import { Section } from '../components/Screen';
-import { Sky } from '../components/Sky';
 import { Txt } from '../components/Txt';
 import { analysisAvailable } from '../lib/analysis/queue';
 import type { Category } from '../lib/coach/advice';
@@ -25,11 +24,9 @@ import { endgameScene, gameScene, leakScene, openingScene, START, taskScene, typ
 import { tourSeen } from '../lib/tour';
 import { SHORT_SCREEN, size, space, theme } from '../lib/theme';
 
-/** The sky behind the rocket, below the status bar. */
-const HERO = 424;
-/** How far the main card rides up over the chessboard floor. */
-const OVERLAP = 104;
-const ROCKET = 158;
+/** The top bar, the rating and the rocket. The flame runs on behind the main card, so the pawn takes off from it. */
+const HERO = 316;
+const ROCKET = 184;
 /** Ratings climb in steps of this size. */
 const MILESTONE = 100;
 
@@ -99,7 +96,6 @@ export default function Home() {
         scrollEventThrottle={16}
       >
         <View style={{ height: HERO + insets.top }}>
-          <Sky width={width} height={HERO + insets.top} horizon={0.7} glowX={0.78} glowY={0.4} clear={0.55} />
           <View style={[styles.hero, { paddingTop: insets.top + space.sm }]}>
             <View style={styles.top}>
               <Logo />
@@ -228,7 +224,7 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
-  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: theme.sky.top },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: theme.bg },
   hero: { width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center', paddingHorizontal: space.lg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stage: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: space.lg },
@@ -237,7 +233,7 @@ const styles = StyleSheet.create({
   source: { marginBottom: space.md },
   goal: { marginTop: space.xs },
   rocket: { width: '32%', alignItems: 'center' },
-  column: { width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center', paddingHorizontal: space.lg, gap: space.md, marginTop: -OVERLAP },
+  column: { width: '100%', maxWidth: size.column + space.lg * 2, alignSelf: 'center', paddingHorizontal: space.lg, gap: space.md },
   mission: { padding: 0, gap: 0, overflow: 'hidden' },
   words: { padding: space.lg, gap: space.xs },
   start: { marginTop: space.md },

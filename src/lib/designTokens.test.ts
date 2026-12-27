@@ -48,7 +48,6 @@ const FILES = [
   'components/Rocket.tsx',
   'components/SceneTile.tsx',
   'components/Screen.tsx',
-  'components/Sky.tsx',
   'components/Stats.tsx',
   'components/TextLink.tsx',
   'components/Txt.tsx',
