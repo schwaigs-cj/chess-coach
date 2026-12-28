@@ -83,12 +83,14 @@ Each feature has a colour (`theme.feature`) for its Home tile and its part of th
 
 Gabarito for everything that speaks up (headings, numbers, buttons, the coach), and the system font
 for reading. Use `<Txt variant="…">` rather than setting styles by hand. Each Gabarito weight is its
-own font family, so never add `fontWeight` to those.
+own font family, so never add `fontWeight` to those. Keep Gabarito's line height near 1.2 times its size:
+iPhone cuts the top off tighter lines, and browsers don't, so it never shows on the web
+(`src/lib/textFit.test.ts` checks this).
 
 | Style | Size / line | Font | Use |
 | --- | --- | --- | --- |
-| `poster` / `posterShort` | 148 / 128, 112 / 96 | Gabarito 800 | The rating on Home, and on short screens. |
-| `hero` | 96 / 96 | Gabarito 800 | A final score. |
+| `poster` / `posterShort` | 148 / 178, 112 / 135 | Gabarito 800 | The rating on Home, and on short screens. |
+| `hero` | 96 / 100 | Gabarito 800 | A final score. |
 | `display` | 48 / 52 | Gabarito 800 | One big number or line. |
 | `headline` | 32 / 36 | Gabarito 800 | A page's own title, statistics. |
 | `title` | 23 / 28 | Gabarito 800 | Sections and main cards. |
