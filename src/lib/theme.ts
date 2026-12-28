@@ -97,11 +97,15 @@ export const SHORT_SCREEN = 700;
  */
 export const font = { heavy: 'Gabarito_800ExtraBold', bold: 'Gabarito_700Bold' } as const;
 
-/** Text styles. */
+/**
+ * Text styles. iPhone cuts the top off Gabarito when `lineHeight` is much under 1.2
+ * times `fontSize`, and browsers don't, so textFit.test.ts checks every one. To set big
+ * text tighter, keep the line tall and pull its neighbours in with a negative margin.
+ */
 export const type = {
-  poster: { fontFamily: font.heavy, fontSize: 148, lineHeight: 128, letterSpacing: -4 },
-  posterShort: { fontFamily: font.heavy, fontSize: 112, lineHeight: 96, letterSpacing: -3 },
-  hero: { fontFamily: font.heavy, fontSize: 96, lineHeight: 96 },
+  poster: { fontFamily: font.heavy, fontSize: 148, lineHeight: 178, marginVertical: -25, letterSpacing: -4 },
+  posterShort: { fontFamily: font.heavy, fontSize: 112, lineHeight: 135, marginVertical: -19, letterSpacing: -3 },
+  hero: { fontFamily: font.heavy, fontSize: 96, lineHeight: 100 },
   display: { fontFamily: font.heavy, fontSize: 48, lineHeight: 52 },
   headline: { fontFamily: font.heavy, fontSize: 32, lineHeight: 36 },
   title: { fontFamily: font.heavy, fontSize: 23, lineHeight: 28 },

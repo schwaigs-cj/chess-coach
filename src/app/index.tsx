@@ -94,7 +94,7 @@ export default function Home() {
         <Poster width={width} pawn={pawn}>
           {level && goal ? (
             <>
-              <Txt variant={short ? 'posterShort' : 'poster'} color={theme.accentText} numberOfLines={1} testID="home-rating" accessibilityLabel={`Your rating is ${level.rating}`}>
+              <Txt variant={short ? 'posterShort' : 'poster'} color={theme.accentText} numberOfLines={1} maxFontSizeMultiplier={1} testID="home-rating" accessibilityLabel={`Your rating is ${level.rating}`}>
                 {level.rating}
               </Txt>
               <RatingBar from={goal - MILESTONE} to={goal} at={level.rating} />
