@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import { useLaunchOver } from '../lib/launch';
 import { space, theme } from '../lib/theme';
 import { useReduceMotion } from '../lib/useReduceMotion';
@@ -11,6 +11,8 @@ const native = Platform.OS !== 'web';
 const DRAWN_AT = 241;
 /** How far the flame reaches up behind the pawn's base, so there's never a gap. */
 const TUCK = 12;
+/** How far the flame runs past the edges, so no thin dark line shows where they fall between pixels. */
+const BLEED = 2;
 /** How long the pawn stands before it goes, and how long it takes, in ms. */
 const STAND = 200;
 const CLIMB = 1100;
@@ -27,8 +29,8 @@ function plume(width: number, height: number, k: number) {
   const core = (r: boolean) => `C ${side(c - 44.5 * k, r)} ${92 * k} ${side(c * 0.51, r)} ${124 * k} ${side(c * 0.173, r)} ${154 * k} C ${side(c * 0.06, r)} ${164 * k} ${side(0, r)} ${178 * k} ${side(0, r)} ${194 * k}`;
   const coreUp = (r: boolean) => `C ${side(0, r)} ${178 * k} ${side(c * 0.06, r)} ${164 * k} ${side(c * 0.173, r)} ${154 * k} C ${side(c * 0.51, r)} ${124 * k} ${side(c - 44.5 * k, r)} ${92 * k} ${side(c - 36.5 * k, r)} 0`;
   return {
-    coral: `M ${c - 65.5 * k} ${-TUCK} V 0 C ${outer(false)} V ${height} H ${width} V ${128 * k} C ${outerUp(true)} V ${-TUCK} Z`,
-    amber: `M ${c - 36.5 * k} ${-TUCK} V 0 ${core(false)} V ${height} H ${width} V ${194 * k} ${coreUp(true)} V ${-TUCK} Z`,
+    coral: `M ${c - 65.5 * k} ${-TUCK} V 0 C ${outer(false)} H ${-BLEED} V ${height} H ${width + BLEED} V ${128 * k} H ${width} C ${outerUp(true)} V ${-TUCK} Z`,
+    amber: `M ${c - 36.5 * k} ${-TUCK} V 0 ${core(false)} H ${-BLEED} V ${height} H ${width + BLEED} V ${194 * k} H ${width} ${coreUp(true)} V ${-TUCK} Z`,
   };
 }
 
@@ -72,9 +74,12 @@ export function Poster({ width, pawn, children }: Props) {
     <View style={styles.stage} onLayout={(e) => setBottom(e.nativeEvent.layout.height)}>
       <Animated.View style={[StyleSheet.absoluteFill, up]} aria-hidden importantForAccessibility="no-hide-descendants">
         {bottom > 0 && (
-          <Svg width={width} height={bottom - pawn + TUCK} viewBox={`0 ${-TUCK} ${width} ${bottom - pawn + TUCK}`} style={{ position: 'absolute', top: pawn - TUCK }}>
-            <Path d={coral} fill={theme.blunder} />
-            <Path d={amber} fill={theme.accent} />
+          // No viewBox: with a height between pixels, iPhone would shrink the drawing to fit and leave a gap all round.
+          <Svg width={width} height={Math.ceil(bottom - pawn + TUCK) + BLEED} style={{ position: 'absolute', top: pawn - TUCK }}>
+            <G transform={`translate(0 ${TUCK})`}>
+              <Path d={coral} fill={theme.blunder} />
+              <Path d={amber} fill={theme.accent} />
+            </G>
           </Svg>
         )}
       </Animated.View>
