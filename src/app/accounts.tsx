@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { Field } from '../components/Field';
+import { Screen } from '../components/Screen';
+import { Stats } from '../components/Stats';
+import { TextLink } from '../components/TextLink';
+import { Txt } from '../components/Txt';
 import {
   loadAccounts,
   SOURCE_NAME,
@@ -14,11 +20,11 @@ import { useAuth } from '../lib/auth';
 import { getAllGames, putGames } from '../lib/gameStore';
 import { levelOf } from '../lib/coach/level';
 import { fetchBackedUpGames } from '../lib/sync';
-import { theme } from '../lib/theme';
+import { space, theme } from '../lib/theme';
 
 const capitalise = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-function AccountCard({ source, initial }: { source: Source; initial?: LinkedAccount }) {
+function AccountCard({ source, initial, primary }: { source: Source; initial?: LinkedAccount; /** Linking it is the screen's main action. */ primary: boolean }) {
   const [account, setAccount] = useState(initial);
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,7 +40,7 @@ function AccountCard({ source, initial }: { source: Source; initial?: LinkedAcco
       setAccount(updated);
       setMessage(added === 0 ? 'Up to date. No new games.' : `Imported ${added} new games.`);
       const level = levelOf(Object.values(await loadAccounts()), null, await getAllGames());
-      setLevelNote(level ? `Your level is set at ${level.rating} from your ${level.source} rating. No placement games needed.` : null);
+      setLevelNote(level ? `Your level is ${level.rating}, from your ${level.source} rating.` : null);
     } catch (e) {
       setMessage(null);
       setError(e instanceof Error ? e.message : 'Something went wrong.');
@@ -54,45 +60,38 @@ function AccountCard({ source, initial }: { source: Source; initial?: LinkedAcco
   const ratings = account ? Object.entries(account.ratings) : [];
 
   return (
-    <View style={styles.card} testID={`account-${source}`}>
-      <Text style={styles.cardTitle}>{SOURCE_NAME[source]}</Text>
+    <Card testID={`account-${source}`}>
+      <View style={styles.head}>
+        <Txt variant="title" style={styles.fill}>
+          {SOURCE_NAME[source]}
+        </Txt>
+        {account && <TextLink title="Unlink" onPress={unlink} disabled={busy} />}
+      </View>
       {account ? (
         <>
-          <Text style={styles.body}>
-            {account.username} · {account.gameCount} games imported
-          </Text>
+          <Txt color={theme.textDim}>
+            {account.gameCount} games imported for {account.username}
+          </Txt>
           {ratings.length > 0 ? (
-            <View style={styles.ratings}>
-              {ratings.map(([timeClass, rating]) => (
-                <View key={timeClass} style={styles.rating}>
-                  <Text style={styles.ratingValue}>{rating}</Text>
-                  <Text style={styles.ratingLabel}>{capitalise(timeClass)}</Text>
-                </View>
-              ))}
-            </View>
+            <Stats stats={ratings.map(([timeClass, rating]) => ({ value: rating, label: capitalise(timeClass) }))} />
           ) : (
-            <Text style={styles.body}>No rated games yet.</Text>
+            <Txt color={theme.textDim}>No rated games yet.</Txt>
           )}
-          <View style={styles.row}>
-            <View style={styles.cell}>
-              <Button title={busy ? 'Syncing…' : 'Sync now'} onPress={() => sync(account.username)} disabled={busy} />
-            </View>
-            <View style={styles.cell}>
-              <Button title="Unlink" variant="secondary" onPress={unlink} disabled={busy} />
-            </View>
-          </View>
+          <Button
+            title={busy ? 'Getting your games…' : 'Get new games'}
+            variant={levelNote ? 'secondary' : 'primary'}
+            onPress={() => sync(account.username)}
+            disabled={busy}
+          />
         </>
       ) : (
         <>
-          <Text style={styles.body}>
-            Enter your {SOURCE_NAME[source]} username. Games there are public, so no password is needed.
-          </Text>
-          <TextInput
-            style={styles.input}
+          <Txt color={theme.textDim}>Your games there are public, so your username is all it takes. No password.</Txt>
+          <Field
+            label={`${SOURCE_NAME[source]} username`}
             value={username}
             onChangeText={setUsername}
             placeholder={`${SOURCE_NAME[source]} username`}
-            placeholderTextColor={theme.textDim}
             autoCapitalize="none"
             autoCorrect={false}
             onSubmitEditing={() => username.trim() && !busy && sync(username)}
@@ -100,20 +99,23 @@ function AccountCard({ source, initial }: { source: Source; initial?: LinkedAcco
           />
           <Button
             title={busy ? 'Importing…' : 'Link and import games'}
+            variant={primary ? 'primary' : 'secondary'}
             onPress={() => sync(username)}
             disabled={busy || username.trim() === ''}
           />
         </>
       )}
-      {message && <Text style={styles.body}>{message}</Text>}
+      {message && <Txt color={theme.textDim}>{message}</Txt>}
       {levelNote && (
         <>
-          <Text style={styles.level} testID="level-note">{levelNote}</Text>
+          <Txt variant="heading" color={theme.accent} testID="level-note">
+            {levelNote}
+          </Txt>
           <Button title="See your coaching plan" onPress={() => router.replace('/')} />
         </>
       )}
-      {error && <Text style={styles.error}>{error}</Text>}
-    </View>
+      {error && <Txt color={theme.danger}>{error}</Txt>}
+    </Card>
   );
 }
 
@@ -124,53 +126,41 @@ export default function Accounts() {
   }, []);
   const { session } = useAuth();
   const [restored, setRestored] = useState<string | null>(null);
-  if (!accounts) return <View style={styles.screen} />;
+  if (!accounts) return <View />;
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <View style={styles.column}>
-        <AccountCard source="chesscom" initial={accounts.chesscom} />
-        <AccountCard source="lichess" initial={accounts.lichess} />
-        <Button title="View your games" variant="secondary" onPress={() => router.push('/games')} />
-        {session && (
-          <Button
-            title="Restore games from your account"
-            variant="secondary"
-            onPress={async () => {
-              try {
-                const games = await fetchBackedUpGames();
-                await putGames(games);
-                setRestored(games.length === 0 ? 'No games are saved in your account yet.' : `Restored ${games.length} games.`);
-              } catch {
-                setRestored("Couldn't reach your account. Try again later.");
-              }
-            }}
-          />
-        )}
-        {restored && <Text style={styles.note}>{restored}</Text>}
-        <Text style={styles.note}>
-          The first import brings in your last 12 months from Chess.com and your last 300 games from
-          Lichess. Sync again any time to add new games.
-        </Text>
-      </View>
-    </ScrollView>
+    <Screen gap="lg">
+      <AccountCard source="chesscom" initial={accounts.chesscom} primary />
+      <AccountCard source="lichess" initial={accounts.lichess} primary={false} />
+      <Txt variant="small" color={theme.textDim}>
+        The first import brings in your last 12 months from Chess.com and your last 300 games from Lichess.
+      </Txt>
+      <Button title="See your games" variant="secondary" onPress={() => router.push('/games')} />
+      {session && (
+        <Button
+          title="Restore games from your account"
+          variant="quiet"
+          onPress={async () => {
+            try {
+              const games = await fetchBackedUpGames();
+              await putGames(games);
+              setRestored(games.length === 0 ? 'No games are saved in your account yet.' : `Restored ${games.length} games.`);
+            } catch {
+              setRestored("Couldn't reach your account. Try again later.");
+            }
+          }}
+        />
+      )}
+      {restored && (
+        <Txt color={theme.textDim} center>
+          {restored}
+        </Txt>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 16 },
-  column: { width: '100%', maxWidth: 480, gap: 16, marginTop: 8 },
-  card: { backgroundColor: theme.panel, borderRadius: 12, padding: 18, gap: 12 },
-  cardTitle: { color: theme.text, fontSize: 20, fontWeight: '800' },
-  body: { color: theme.textDim, fontSize: 15, lineHeight: 21 },
-  note: { color: theme.textDim, fontSize: 13, lineHeight: 19, textAlign: 'center' },
-  level: { color: theme.accent, fontSize: 15, fontWeight: '700', lineHeight: 21 },
-  error: { color: theme.danger, fontSize: 15 },
-  input: { backgroundColor: theme.bg, color: theme.text, borderRadius: 10, padding: 14, fontSize: 16 },
-  ratings: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  rating: { backgroundColor: theme.bg, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center', minWidth: 78 },
-  ratingValue: { color: theme.text, fontSize: 22, fontWeight: '800' },
-  ratingLabel: { color: theme.textDim, fontSize: 12 },
-  row: { flexDirection: 'row', gap: 10 },
-  cell: { flex: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  fill: { flex: 1 },
 });

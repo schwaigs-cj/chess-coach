@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Linking, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Chess, DEFAULT_POSITION } from 'chess.js';
 import { Button, IconButton } from '../../../components/Button';
 import { Chessboard } from '../../../components/Chessboard';
@@ -9,6 +9,8 @@ import { CoachNote } from '../../../components/CoachNote';
 import { EvalBar, EvalGraph } from '../../../components/EvalGraph';
 import { PuzzleBoard } from '../../../components/PuzzleBoard';
 import { ReviewCoach } from '../../../components/ReviewCoach';
+import { BoardScreen, Empty } from '../../../components/Screen';
+import { Txt } from '../../../components/Txt';
 import { MOTIF_LABEL, whyBetter } from '../../../lib/analysis/explain';
 import { makeJudge } from '../../../lib/analysis/judge';
 import {
@@ -252,12 +254,12 @@ export default function FullGame() {
     if (coach) speakLine(coach.speech);
   }, [coach, speakLine]);
 
-  if (game === undefined) return <View style={styles.screen} />;
+  if (game === undefined) return <View />;
   if (game === null) {
     return (
-      <View style={styles.screen}>
-        <Text style={styles.body}>This game isn’t on this device. Sync your account to import it.</Text>
-      </View>
+      <Empty title="This game isn’t here" text="It isn’t on this device. Get your new games to bring it in.">
+        <Button title="Go to your accounts" onPress={() => router.replace('/accounts')} />
+      </Empty>
     );
   }
 
@@ -386,8 +388,8 @@ export default function FullGame() {
     : viewingBest
     ? [
         shownStep
-          ? { from: shownStep.from, to: shownStep.to, tone: shownStep.color === verdict.color ? ('green' as const) : ('alt' as const) }
-          : { from: verdict.bestUci!.slice(0, 2), to: verdict.bestUci!.slice(2, 4), tone: 'green' as const },
+          ? { from: shownStep.from, to: shownStep.to, tone: shownStep.color === verdict.color ? ('best' as const) : ('alt' as const) }
+          : { from: verdict.bestUci!.slice(0, 2), to: verdict.bestUci!.slice(2, 4), tone: 'best' as const },
       ]
     : viewingConsequence && shownStep
       ? [{ from: shownStep.from, to: shownStep.to, tone: shownStep.color === game.userColor ? ('blue' as const) : ('alt' as const) }]
@@ -419,13 +421,14 @@ export default function FullGame() {
   const previousKey = stepKeyMoment(keys, ply, -1);
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    <BoardScreen>
       <Stack.Screen options={{ title: 'Full game' }} />
-      <Text style={styles.side}>
-        {game.opponent}
-        {game.opponentRating ? ` (${game.opponentRating})` : ''}
-        {analysis ? ` · ${analysis.accuracy[game.userColor === 'w' ? 'b' : 'w'].toFixed(1)}% accuracy` : ''}
-      </Text>
+      <Player
+        width={panelWidth}
+        name={game.opponent}
+        rating={game.opponentRating}
+        accuracy={analysis?.accuracy[opponentColor]}
+      />
       {retrying && verdict ? (
         <PuzzleBoard
           key={`retry-${verdict.ply}`}
@@ -467,10 +470,7 @@ export default function FullGame() {
           />
         </View>
       )}
-      <Text style={styles.side}>
-        You{game.userRating ? ` (${game.userRating})` : ''} · {OUTCOME[game.result]}
-        {analysis ? ` · ${analysis.accuracy[game.userColor].toFixed(1)}% accuracy` : ''}
-      </Text>
+      <Player width={panelWidth} name="You" rating={game.userRating} accuracy={analysis?.accuracy[game.userColor]} />
 
       <View style={[styles.panel, { width: panelWidth }]}>
         {coach && (
@@ -479,8 +479,8 @@ export default function FullGame() {
               exploring
                 ? 'Playing it out'
                 : verdict && info && label
-                ? `${Math.floor(verdict.ply / 2) + 1}${verdict.color === 'w' ? '.' : '…'} ${verdict.san} · ${info.name}${
-                    verdict.motif ? ` · ${MOTIF_LABEL[verdict.motif]}` : ''
+                ? `${info.name}: ${Math.floor(verdict.ply / 2) + 1}${verdict.color === 'w' ? '.' : '…'} ${verdict.san}${
+                    verdict.motif ? ` (${MOTIF_LABEL[verdict.motif].toLowerCase()})` : ''
                   }`
                 : 'Coach'
             }
@@ -690,7 +690,7 @@ export default function FullGame() {
         )}
 
         <Text style={styles.body}>
-          {game.opening ?? 'Unknown opening'} · {game.timeClass} · {new Date(game.playedAt).toLocaleDateString()}
+          {OUTCOME[game.result]} on {new Date(game.playedAt).toLocaleDateString()}, {game.timeClass}. {game.opening ?? 'Unknown opening'}.
         </Text>
         <Button
           title={`Open on ${SOURCE_NAME[game.source]}`}
@@ -698,14 +698,31 @@ export default function FullGame() {
           onPress={() => Linking.openURL(game.url)}
         />
       </View>
-    </ScrollView>
+    </BoardScreen>
+  );
+}
+
+/** A player's name above or below the board, with how well they played. */
+function Player({ width, name, rating, accuracy }: { width: number; name: string; rating?: number; accuracy?: number }) {
+  return (
+    <View style={[styles.player, { width }]}>
+      <Txt variant="label" numberOfLines={1} style={styles.fill}>
+        {name}
+        {rating ? ` (${rating})` : ''}
+      </Txt>
+      {accuracy !== undefined && (
+        <Txt variant="small" color={theme.textDim}>
+          {accuracy.toFixed(0)}% accuracy
+        </Txt>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: space.md, gap: space.sm },
   boardRow: { flexDirection: 'row', gap: space.sm },
-  side: { ...type.small, color: theme.textDim, fontWeight: '700' },
+  player: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+  fill: { flex: 1 },
   body: { ...type.body, color: theme.textDim },
   panel: { gap: space.md, marginTop: space.xs },
   summary: { backgroundColor: theme.panel, borderRadius: radius.lg, padding: space.lg, gap: space.xs },

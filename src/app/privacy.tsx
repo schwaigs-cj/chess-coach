@@ -1,5 +1,7 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { theme } from '../lib/theme';
+import { StyleSheet, View } from 'react-native';
+import { Screen } from '../components/Screen';
+import { Txt } from '../components/Txt';
+import { space, theme } from '../lib/theme';
 
 // Draft policy matching what the app does today. Have it reviewed before the
 // app is offered to the public; docs/privacy-policy.md is the same text.
@@ -36,23 +38,19 @@ const SECTIONS: [string, string][] = [
 
 export default function Privacy() {
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <View style={styles.column}>
-        {SECTIONS.map(([title, body]) => (
-          <View key={title} style={styles.section}>
-            <Text style={styles.heading}>{title}</Text>
-            <Text style={styles.body}>{body}</Text>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+    <Screen gap="xl">
+      {SECTIONS.map(([title, body]) => (
+        <View key={title} style={styles.section}>
+          <Txt variant="heading" accessibilityRole="header">
+            {title}
+          </Txt>
+          <Txt color={theme.textDim}>{body}</Txt>
+        </View>
+      ))}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 16 },
-  column: { width: '100%', maxWidth: 560, gap: 16 },
-  section: { gap: 4 },
-  heading: { color: theme.text, fontSize: 17, fontWeight: '800' },
-  body: { color: theme.text, fontSize: 15, lineHeight: 22 },
+  section: { gap: space.xs },
 });

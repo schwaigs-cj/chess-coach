@@ -139,7 +139,7 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, explainTry
   function reveal() {
     mistakes.current++;
     const expected = solution[step];
-    setHint([{ from: expected.slice(0, 2), to: expected.slice(2, 4), tone: 'green' } as Arrow]);
+    setHint([{ from: expected.slice(0, 2), to: expected.slice(2, 4), tone: 'best' } as Arrow]);
     setHintSquare(undefined);
     setNote(explainSolution(position, solution.slice(step)));
     finish(false, 'revealed');

@@ -1,3 +1,6 @@
+The pawns (`pl.svg`, `pd.svg`) were drawn for Blunder Buster and share its licence. Everything
+else here is covered by the notice below.
+
 Chess piece artwork by Colin M.L. Burnett (User:Cburnett), from Wikimedia Commons
 (https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces).
 

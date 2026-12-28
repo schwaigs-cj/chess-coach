@@ -1,19 +1,36 @@
+import { Gabarito_700Bold } from '@expo-google-fonts/gabarito/700Bold';
+import { Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito/800ExtraBold';
+import { useEffect, useState } from 'react';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { EngineHost } from '../components/EngineHost';
 import { LaunchScreen } from '../components/LaunchScreen';
 import { HomeButton } from '../components/Logo';
 import { AuthProvider } from '../lib/auth';
-import { theme } from '../lib/theme';
+import { loadBoardColor } from '../lib/boardColor';
+import { theme, type } from '../lib/theme';
 
 export default function RootLayout() {
+  // The native splash stays up until the first render, so nothing shows in the wrong font.
+  // If the font can't load, the app opens in the system font.
+  const [loaded, failed] = useFonts({ Gabarito_700Bold, Gabarito_800ExtraBold });
+  // Read before anything shows, so no board changes colour in front of you.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    loadBoardColor().finally(() => setReady(true));
+  }, []);
+  if ((!loaded && !failed) || !ready) return null;
+
   return (
     <AuthProvider>
       <EngineHost />
       <StatusBar style="light" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: theme.panel },
+          headerStyle: { backgroundColor: theme.bg },
+          headerShadowVisible: false,
+          headerTitleStyle: { fontFamily: type.heading.fontFamily, fontSize: type.heading.fontSize },
           headerTintColor: theme.text,
           headerUserInterfaceStyle: 'dark',
           headerBackButtonDisplayMode: 'minimal',
@@ -34,7 +51,7 @@ export default function RootLayout() {
         <Stack.Screen name="plan" options={{ title: 'Study plan' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
-        <Stack.Screen name="train/lessons" options={{ title: 'Blunder lessons' }} />
+        <Stack.Screen name="train/lessons" options={{ title: 'Lessons' }} />
         <Stack.Screen name="train/lesson" options={{ title: 'Lesson' }} />
         <Stack.Screen name="train/mistakes" options={{ title: 'Mixed review' }} />
         <Stack.Screen name="train/puzzles" options={{ title: 'Puzzles' }} />

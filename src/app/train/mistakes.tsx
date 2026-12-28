@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from '../../components/Button';
+import { StepBar } from '../../components/LessonBits';
 import { PuzzleBoard } from '../../components/PuzzleBoard';
+import { BoardScreen, Column, Empty } from '../../components/Screen';
+import { Txt } from '../../components/Txt';
 import { explainMove } from '../../lib/analysis/explain';
 import { makeJudge } from '../../lib/analysis/judge';
 import { gameMoveAgain } from '../../lib/coach/script';
@@ -13,7 +16,7 @@ import { useCoachData } from '../../lib/coach/useCoachData';
 import { createEngine } from '../../lib/engine';
 import { logActivity } from '../../lib/train/log';
 import { loadDeck, queue, recordReview, type Deck } from '../../lib/train/srs';
-import { theme } from '../../lib/theme';
+import { space, theme } from '../../lib/theme';
 
 const SESSION = 10;
 
@@ -55,31 +58,38 @@ export default function OwnMistakes() {
   const [outcome, setOutcome] = useState<boolean | null>(null);
   const score = useRef(0);
 
-  if (loading || !deck) return <View style={styles.screen} />;
+  if (loading || !deck) return <View />;
   if (!profile || (session && session.length === 0)) {
     return (
-      <View style={[styles.screen, styles.center]}>
-        <Text style={styles.body}>
-          {profile
-            ? 'Nothing is due right now. Mistakes you have already solved come back for review over the following days.'
-            : 'Analyse some of your games first, and your mistakes will show up here as puzzles.'}
-        </Text>
+      <Empty
+        title={profile ? 'All caught up' : 'Your mistakes, as puzzles'}
+        text={
+          profile
+            ? 'Nothing is due right now. Mistakes you have already solved come back over the following days.'
+            : 'Analyse some of your games first, and the moves you got wrong show up here to solve.'
+        }
+      >
         <Button title={profile ? 'Try fresh puzzles' : 'Go to your games'} onPress={() => router.replace(profile ? '/train/puzzles' : '/games')} />
-      </View>
+      </Empty>
     );
   }
-  if (!session) return <View style={styles.screen} />;
+  if (!session) return <View />;
 
   if (index >= session.length) {
     return (
-      <View style={[styles.screen, styles.center]}>
-        <Text style={styles.title} testID="session-score">
-          {score.current} of {session.length} first try
-        </Text>
-        <Text style={styles.body}>The ones you missed will come back later today; the rest in a few days.</Text>
-        <Button title="Another round" onPress={() => { score.current = 0; setIndex(0); setOutcome(null); setSession(null); loadDeck().then(setDeck); }} />
+      <Empty title={`${score.current} of ${session.length} first try`} text="The ones you missed come back later today, the rest in a few days.">
+        <Button
+          title="Another round"
+          onPress={() => {
+            score.current = 0;
+            setIndex(0);
+            setOutcome(null);
+            setSession(null);
+            loadDeck().then(setDeck);
+          }}
+        />
         <Button title="Done" variant="secondary" onPress={() => router.back()} />
-      </View>
+      </Empty>
     );
   }
 
@@ -96,11 +106,13 @@ export default function OwnMistakes() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <Text style={styles.dim} testID="puzzle-progress">
-        {index + 1} of {session.length}
-        {leak ? ` · ${LEAK_INFO[leak].title}` : ''} · from your game against {item.opponent}
-      </Text>
+    <BoardScreen>
+      <Column>
+        <StepBar total={session.length} done={index} testID="puzzle-progress" />
+        <Txt variant="small" color={theme.textDim}>
+          {leak ? `${LEAK_INFO[leak].title}, from` : 'From'} your game against {item.opponent}
+        </Txt>
+      </Column>
       <PuzzleBoard
         key={item.id}
         fen={move.fenBefore}
@@ -109,32 +121,32 @@ export default function OwnMistakes() {
         prompt={`You played ${move.san} here. Find something better.`}
         judge={judge}
         onDone={onDone}
-        reservedHeight={330}
+        reservedHeight={380}
       />
       {outcome !== null && (
-        <View style={styles.after}>
-          <Text style={styles.body}>{explainMove(move)}</Text>
+        <Column>
+          <Txt color={theme.textDim}>{explainMove(move)}</Txt>
           <View style={styles.row}>
             <View style={styles.cell}>
               <Button title="See the game" variant="secondary" onPress={() => router.push(`/game/${item.gameId}`)} />
             </View>
             <View style={styles.cell}>
-              <Button title={index + 1 === session.length ? 'Finish' : 'Next'} onPress={() => { setOutcome(null); setIndex(index + 1); }} />
+              <Button
+                title={index + 1 === session.length ? 'Finish' : 'Next'}
+                onPress={() => {
+                  setOutcome(null);
+                  setIndex(index + 1);
+                }}
+              />
             </View>
           </View>
-        </View>
+        </Column>
       )}
-    </ScrollView>
+    </BoardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 12, gap: 10 },
-  center: { gap: 16, paddingTop: 48, maxWidth: 420, alignSelf: 'center' },
-  title: { color: theme.text, fontSize: 26, fontWeight: '800', textAlign: 'center' },
-  body: { color: theme.text, fontSize: 15, lineHeight: 22 },
-  dim: { color: theme.textDim, fontSize: 14 },
-  after: { width: '100%', maxWidth: 560, gap: 10 },
-  row: { flexDirection: 'row', gap: 10 },
+  row: { flexDirection: 'row', gap: space.md },
   cell: { flex: 1 },
 });

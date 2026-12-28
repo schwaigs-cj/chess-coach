@@ -2,19 +2,19 @@ import { StyleSheet } from 'react-native';
 import Svg, { G, Path, Polygon } from 'react-native-svg';
 import type { Color } from 'chess.js';
 
-export type Tone = 'default' | 'green' | 'blue' | 'alt';
+export type Tone = 'default' | 'best' | 'blue' | 'alt';
 export type Arrow = { from: string; to: string; tone: Tone };
 
 export const ARROW_COLOR: Record<Tone, string> = {
-  default: '#ffaa00',
-  green: '#9fcf3f',
-  blue: '#48c1f9',
-  alt: '#f84f3b',
+  default: '#FFB52E',
+  best: '#3D9BFF',
+  blue: '#7AD7F0',
+  alt: '#F5412D',
 };
 
 export const MARK_COLOR: Record<Tone, string> = {
   default: 'rgba(235, 97, 80, 0.8)',
-  green: 'rgba(172, 206, 89, 0.8)',
+  best: 'rgba(110, 182, 255, 0.85)',
   blue: 'rgba(82, 176, 220, 0.8)',
   alt: 'rgba(255, 170, 0, 0.8)',
 };

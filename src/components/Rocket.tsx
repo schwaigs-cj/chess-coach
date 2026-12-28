@@ -3,13 +3,30 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { useLaunchOver } from '../lib/launch';
 import { useReduceMotion } from '../lib/useReduceMotion';
 import { Mark } from './Logo';
-import { Exhaust } from './Sky';
+import Svg, { Path } from 'react-native-svg';
+import { theme } from '../lib/theme';
 
 const native = Platform.OS !== 'web';
 /** How far the pawn drifts up and down once it's flying, as a share of its height. */
 const DRIFT = 0.03;
 /** Where the pawn's base is, as a share of the mark's height. */
 const NOZZLE = 0.64;
+
+/** One flame: as wide as `from` at the nozzle, swelling a little, then closing to a point at `length`. All shares of the box. */
+const flame = (width: number, height: number, from: number, length: number) => {
+  const at = (x: number, y: number) => `${(0.5 + x) * width} ${y * length * height}`;
+  return `M ${at(-from, 0)} C ${at(-from * 1.5, 0.24)} ${at(-from * 0.55, 0.6)} ${at(0, 1)} C ${at(from * 0.55, 0.6)} ${at(from * 1.5, 0.24)} ${at(from, 0)} Z`;
+};
+
+/** The flame under the pawn, in the logo's flat colours. */
+function Exhaust({ width, height }: { width: number; height: number }) {
+  return (
+    <Svg width={width} height={height}>
+      <Path d={flame(width, height, 0.25, 1)} fill={theme.blunder} />
+      <Path d={flame(width, height, 0.14, 0.66)} fill={theme.accent} />
+    </Svg>
+  );
+}
 
 /** The pawn in flight: it rises into place, then hovers on its exhaust. Still when Reduce Motion is on. */
 export function Rocket({ size }: { size: number }) {

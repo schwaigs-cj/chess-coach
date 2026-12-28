@@ -2,67 +2,79 @@
  * Blunder Buster design tokens. The reference, with usage rules, is
  * docs/design-system.md; the logo is built by scripts/make-icons.mjs.
  *
- * Two colours do the work: `accent` (teal) is the action and the fix,
+ * The colours are a rocket at dusk: plum for the night, amber for the flame.
+ * `accent` (amber) is the action, `correct` (sky blue) is the right move and
  * `blunder` (coral) is the mistake. Coral is never used for actions.
  */
 export const theme = {
   // Surfaces, darkest to lightest.
-  ink: '#1E1C19',
-  panel: '#262522',
-  bg: '#302e2b',
-  surface: '#45423e',
-  surfaceHigh: '#55524d',
-  border: '#403d39',
+  ink: '#1E0B27',
+  bg: '#2C1338',
+  panel: '#3C1E4A',
+  surface: '#543062',
+  surfaceHigh: '#6B417B',
+  border: '#53325F',
 
   // Text.
-  text: '#f1f1f0',
-  textDim: '#a8a6a2',
-  textMuted: '#8b8987',
+  text: '#FFF3E2',
+  textDim: '#D0B8D2',
+  textMuted: '#AE93B5',
 
   // Brand.
-  accent: '#2ED3B0',
-  accentText: '#0C2620',
-  blunder: '#F0604D',
-  danger: '#F0604D',
+  accent: '#FFB52E',
+  /** The empty part of a bar on `accent`. */
+  accentTrack: 'rgba(44, 19, 56, 0.22)',
+  /** Text on `accent`, and on any of the `feature` colours. */
+  accentText: '#2C1338',
+  blunder: '#FF5A45',
+  danger: '#FF5A45',
 
   // Results: what the coach shows after a try. Each has a fill to sit behind text.
-  correct: '#7CCB6B',
-  lesson: '#F0C15C',
-  tint: { correct: '#28392B', incorrect: '#43292A', lesson: '#3D3524' },
+  correct: '#86C8FF',
+  lesson: '#F3A7C4',
+  tint: { correct: '#29406B', incorrect: '#551A2C', lesson: '#5E2A58' },
   /** Marks on a coloured badge. */
-  onBadge: '#ffffff',
+  onBadge: '#2C1338',
 
-  // Move grades, best to worst. Lightness falls with quality so they can be
-  // told apart without relying on hue.
+  // Move grades, best to worst: cool for good moves, warm for bad ones, so
+  // they can be told apart without relying on red and green.
   grade: {
-    best: '#7CCB6B',
-    good: '#A3CF94',
-    inaccuracy: '#F0C15C',
-    mistake: '#E6912C',
-    blunder: '#F0604D',
+    best: '#86C8FF',
+    good: '#B9D9F2',
+    inaccuracy: '#FFD36B',
+    mistake: '#FF9747',
+    blunder: '#FF5A45',
   },
 
   // Extra review labels shown on the game review screen.
   label: {
-    brilliant: '#2ED3B0',
-    great: '#5FA8E8',
-    excellent: '#96BC4B',
-    book: '#C9A57A',
-    miss: '#E2789A',
+    brilliant: '#C9A0FF',
+    great: '#5FB2F5',
+    excellent: '#A3D2F7',
+    book: '#D9B48A',
+    miss: '#F082AC',
   },
 
-  // Home and the first-login tour: a night sky, and one colour per feature.
-  sky: { top: '#0B1716', middle: '#12302C', star: '#ffffff', card: 'rgba(24, 38, 36, 0.93)', cardEdge: 'rgba(46, 211, 176, 0.33)', track: 'rgba(255, 255, 255, 0.18)' },
-  feature: { review: '#F0604D', lessons: '#7CCB6B', puzzles: '#2ED3B0', openings: '#5FA8E8', endgames: '#F0C15C', play: '#E2789A' },
+  // One colour per feature. All are light enough to carry `accentText`.
+  feature: { review: '#FF8A4C', lessons: '#FFF3E2', puzzles: '#FF5A45', openings: '#FFB52E', endgames: '#F3A7C4', play: '#B58AD6' },
 
+  /** The squares, by the colour picked in Settings (`useBoardColor`). Brown is the default. */
+  boards: {
+    brown: { light: '#F0D9B5', dark: '#B58863' },
+    purple: { light: '#FBE6C6', dark: '#9C6697' },
+    stone: { light: '#EDE6E3', dark: '#8F8794' },
+    blue: { light: '#E8E6F2', dark: '#7C82B8' },
+    green: { light: '#E6EBDD', dark: '#6F9C86' },
+    rose: { light: '#F8E6E6', dark: '#BF7C8E' },
+  },
+
+  /** What goes on top of a square, the same on every board. */
   board: {
-    light: '#D9E8E1',
-    dark: '#4F8F82',
-    selected: 'rgba(46, 211, 176, 0.8)',
-    lastMove: 'rgba(240, 193, 92, 0.6)',
+    selected: 'rgba(255, 181, 46, 0.9)',
+    lastMove: 'rgba(255, 181, 46, 0.55)',
     premove: 'rgba(214, 79, 62, 0.75)',
-    check: 'rgba(224, 64, 48, 0.7)',
-    hint: 'rgba(12, 38, 32, 0.55)',
+    check: 'rgba(224, 48, 40, 0.75)',
+    hint: 'rgba(44, 19, 56, 0.55)',
   },
 } as const;
 
@@ -73,21 +85,30 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 6, md: 12, lg: 16, pill: 999 } as const;
 
 /** Fixed sizes: the smallest tap target, buttons, icons and thin bars. */
-export const size = { tap: 44, button: 52, icon: 22, badge: 20, bar: 8, evalBar: 14, dot: 8, edge: 4, column: 560, tile: 116, tileIcon: 28, tileArt: 92 } as const;
+export const size = { tap: 44, button: 52, icon: 22, badge: 20, bar: 8, evalBar: 14, ratingBar: 272, dot: 8, edge: 4, column: 560, tileIcon: 28, tile: 140, tilePiece: 168, thumb: 76, swatch: 88, clock: 92 } as const;
 
 /** Below this height the coach's text gets smaller, so the board and buttons still fit. */
 export const SHORT_SCREEN = 700;
 
-/** Text styles. The app uses the system font throughout. */
+/**
+ * Gabarito, for everything that speaks up: headings, buttons, numbers and the
+ * coach. Reading text stays in the system font. Each weight is its own family,
+ * so never add `fontWeight` to these. Loaded in src/app/_layout.tsx.
+ */
+export const font = { heavy: 'Gabarito_800ExtraBold', bold: 'Gabarito_700Bold' } as const;
+
+/** Text styles. */
 export const type = {
-  hero: { fontSize: 84, lineHeight: 90, fontWeight: '800' },
-  display: { fontSize: 44, lineHeight: 48, fontWeight: '800' },
-  headline: { fontSize: 30, lineHeight: 35, fontWeight: '800' },
-  title: { fontSize: 20, lineHeight: 26, fontWeight: '800' },
-  coach: { fontSize: 19, lineHeight: 26, fontWeight: '700' },
-  heading: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  poster: { fontFamily: font.heavy, fontSize: 148, lineHeight: 128, letterSpacing: -4 },
+  posterShort: { fontFamily: font.heavy, fontSize: 112, lineHeight: 96, letterSpacing: -3 },
+  hero: { fontFamily: font.heavy, fontSize: 96, lineHeight: 96 },
+  display: { fontFamily: font.heavy, fontSize: 48, lineHeight: 52 },
+  headline: { fontFamily: font.heavy, fontSize: 32, lineHeight: 36 },
+  title: { fontFamily: font.heavy, fontSize: 23, lineHeight: 28 },
+  coach: { fontFamily: font.bold, fontSize: 20, lineHeight: 26 },
+  heading: { fontFamily: font.bold, fontSize: 18, lineHeight: 23 },
   body: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
   small: { fontSize: 13, lineHeight: 19, fontWeight: '400' },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+  label: { fontFamily: font.bold, fontSize: 15, lineHeight: 20 },
   badge: { fontSize: 10, lineHeight: 14, fontWeight: '900' },
 } as const;

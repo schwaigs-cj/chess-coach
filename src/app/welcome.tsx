@@ -6,7 +6,6 @@ import { Button } from '../components/Button';
 import { Chessboard, type BoardMove } from '../components/Chessboard';
 import { Burst } from '../components/LessonBits';
 import { Rocket } from '../components/Rocket';
-import { Sky } from '../components/Sky';
 import { FIRST_WIN, TOUR, type TourStep } from '../components/tourSteps';
 import { Txt } from '../components/Txt';
 import { framesOf, markTourSeen } from '../lib/tour';
@@ -52,7 +51,6 @@ export default function Welcome() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Sky width={width} height={height} horizon={0.6} glowY={0.36} floor={0.45} glow={step.color} />
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]}>
         <View style={styles.bars} accessibilityLabel={`Step ${at + 1} of ${TOUR.length}`} testID="tour-progress">
           {TOUR.map((s, i) => (
@@ -67,7 +65,7 @@ export default function Welcome() {
           {last ? (
             <Rocket size={boardSize * 0.62} />
           ) : first ? (
-            <Glow color={step.color}>
+            <Frame color={step.color}>
               {/* A fresh board after a miss, so the rook isn't left picked up. */}
               <Chessboard
                 key={misses}
@@ -78,7 +76,7 @@ export default function Welcome() {
                 highlights={won ? undefined : [FIRST_WIN.from]}
                 onMove={onMove}
               />
-            </Glow>
+            </Frame>
           ) : (
             <Demo key={step.key} step={step} size={boardSize} />
           )}
@@ -113,8 +111,9 @@ export default function Welcome() {
   );
 }
 
-function Glow({ color, children }: { color: string; children: React.ReactNode }) {
-  return <View style={[styles.glow, { backgroundColor: color, boxShadow: `0 0 ${space.xxl}px ${color}` }]}>{children}</View>;
+/** A board in a plain border of the feature's colour. */
+function Frame({ color, children }: { color: string; children: React.ReactNode }) {
+  return <View style={[styles.frame, { backgroundColor: color }]}>{children}</View>;
 }
 
 /** A board that plays the step's moves over and over. With Reduce Motion on, it shows the last one. */
@@ -130,20 +129,20 @@ function Demo({ step, size: boardSize }: { step: TourStep; size: number }) {
   }, [reduce, frames.length]);
   const frame = frames[reduce ? frames.length - 1 : Math.min(at, frames.length - 1)];
   return (
-    <Glow color={step.color}>
+    <Frame color={step.color}>
       <Chessboard {...frame} size={boardSize} />
-    </Glow>
+    </Frame>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.ink },
+  screen: { flex: 1, backgroundColor: theme.bg },
   top: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg },
   bars: { flex: 1, flexDirection: 'row', gap: space.xs },
-  bar: { flex: 1, height: size.edge, borderRadius: radius.pill, backgroundColor: theme.sky.track },
+  bar: { flex: 1, height: size.edge, borderRadius: radius.pill, backgroundColor: theme.surface },
   body: { flexGrow: 1, justifyContent: 'space-between', gap: space.lg, paddingVertical: space.lg },
   art: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  glow: { padding: space.xs, borderRadius: radius.md },
+  frame: { padding: space.xs, borderRadius: radius.md },
   words: { justifyContent: 'flex-end', gap: space.sm, paddingHorizontal: space.xl, width: '100%', maxWidth: size.column, alignSelf: 'center' },
   foot: { paddingHorizontal: space.lg, gap: space.xs, width: '100%', maxWidth: size.column, alignSelf: 'center' },
 });

@@ -15,7 +15,7 @@ export function Chip({ title, on = false, onPress, disabled, testID }: Props) {
       accessibilityState={{ selected: on, disabled: !!disabled }}
       testID={testID}
     >
-      <Txt variant="small" color={on ? theme.accentText : theme.text} style={styles.text}>
+      <Txt variant="label" color={on ? theme.accentText : theme.text}>
         {title}
       </Txt>
     </Pressable>
@@ -26,5 +26,4 @@ const styles = StyleSheet.create({
   chip: { minHeight: size.tap - space.sm, justifyContent: 'center', paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: theme.surface },
   on: { backgroundColor: theme.accent },
   dimmed: { opacity: 0.5 },
-  text: { fontWeight: '700' },
 });

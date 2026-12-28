@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Button } from '../../../components/Button';
 import { Chessboard } from '../../../components/Chessboard';
+import { CoachBubble } from '../../../components/CoachBubble';
+import { BoardScreen, Column, Empty, Section } from '../../../components/Screen';
+import { Txt } from '../../../components/Txt';
 import { fromFen, randomStart, type BoxPosition } from '../../../lib/techniques/boxMate';
 import { Demo, startFrame, type Frame } from '../../../lib/techniques/demo';
 import { techniqueById, type Technique } from '../../../lib/techniques/techniques';
-import { radius, space, theme, type } from '../../../lib/theme';
+import { radius, size as sizes, space, theme } from '../../../lib/theme';
 
 const AUTO_MS = 1500;
 /** A safety stop: every tested position mates well inside this. */
@@ -23,9 +26,9 @@ export default function TechniqueScreen() {
   const technique = techniqueById(params.id);
   if (!technique) {
     return (
-      <View style={styles.screen}>
-        <Text style={styles.body}>That lesson doesn’t exist.</Text>
-      </View>
+      <Empty title="No such lesson" text="It may have been renamed or removed.">
+        <Button title="See all endgames" onPress={() => router.replace('/train/endgames')} />
+      </Empty>
     );
   }
   return <Walkthrough technique={technique} fromDrill={params.fen} />;
@@ -33,7 +36,7 @@ export default function TechniqueScreen() {
 
 function Walkthrough({ technique, fromDrill }: { technique: Technique; fromDrill?: string }) {
   const { width, height } = useWindowDimensions();
-  const size = Math.floor(Math.max(240, Math.min(width - 24, height - 300, 560)) / 8) * 8;
+  const size = Math.floor(Math.max(240, Math.min(width - 2 * space.md, height - 360, sizes.column)) / 8) * 8;
 
   const [demo, setDemo] = useState(() => {
     const drill = fromDrill ? fromFen(fromDrill) : null;
@@ -78,122 +81,110 @@ function Walkthrough({ technique, fromDrill }: { technique: Technique; fromDrill
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, index, frames.length]);
 
-  if (!frame) return <View style={styles.screen} />;
+  if (!frame) return <View />;
 
   // The recipe step to light up: the latest coach move at or before this frame.
   let step: number | undefined;
   for (let i = index; i >= 0 && step === undefined; i--) step = frames[i].step;
   const boxSize = frame.end === 'mate' ? 0 : frame.box.length;
 
-  return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <Stack.Screen options={{ title: 'Show me' }} />
-      <View style={styles.column}>
-        <Text style={styles.title}>{technique.title}</Text>
-      </View>
+  const mated = frame.end === 'mate';
 
+  return (
+    <BoardScreen>
+      <Stack.Screen options={{ title: technique.title }} />
       <Chessboard
         fen={frame.fen}
         size={size}
         orientation={fromFen(frame.fen)?.attacker ?? 'w'}
         lastMove={frame.lastMove}
-        zone={frame.end === 'mate' ? [] : frame.box}
+        zone={mated ? [] : frame.box}
       />
 
-      <View style={[styles.column, { maxWidth: size }]}>
+      <Column>
         <View style={styles.meta}>
-          <Text style={styles.label}>{frame.end === 'mate' ? 'Checkmate' : `Box: ${boxSize} square${boxSize === 1 ? '' : 's'}`}</Text>
-          <Text style={styles.dim}>{frames.length > 1 ? `Move ${Math.ceil(index / 2)}` : 'Start'}</Text>
+          <Txt variant="label" color={theme.accent} style={styles.fill}>
+            {mated ? 'Checkmate' : `The box is ${boxSize} square${boxSize === 1 ? '' : 's'}`}
+          </Txt>
+          <Txt variant="small" color={theme.textDim}>
+            {index > 0 ? `Move ${Math.ceil(index / 2)}` : 'Start'}
+          </Txt>
         </View>
-        <View style={[styles.note, frame.who === 'king' && styles.noteKing]}>
-          <Text style={[styles.noteText, frame.who === 'king' && styles.dimText]} testID="show-me-text">
-            {frame.text}
-          </Text>
-          {frame.end === 'stuck' && (
-            <Text style={styles.dimText}>The coach couldn’t find a way on from here. Try a new position.</Text>
-          )}
-        </View>
-        <View style={styles.controls}>
-          <View style={styles.control}>
-            <Button title="Back" variant="secondary" disabled={index === 0} onPress={() => { setAutoplay(false); setIndex(index - 1); }} />
+        <CoachBubble text={frame.text} tone={mated ? 'correct' : 'neutral'} compact testID="show-me-text" />
+        {frame.end === 'stuck' && (
+          <Txt color={theme.textDim}>The coach couldn’t find a way on from here. Try a new position.</Txt>
+        )}
+        {!(atEnd && finished) ? (
+          <View style={styles.controls}>
+            <View style={styles.fill}>
+              <Button
+                title="Back"
+                variant="secondary"
+                disabled={index === 0}
+                onPress={() => {
+                  setAutoplay(false);
+                  setIndex(index - 1);
+                }}
+              />
+            </View>
+            <View style={styles.fill}>
+              <Button title={playing ? 'Pause' : 'Play'} variant="secondary" onPress={() => setAutoplay(!playing)} />
+            </View>
+            <View style={styles.fill}>
+              <Button
+                title="Next"
+                onPress={() => {
+                  setAutoplay(false);
+                  forward();
+                }}
+              />
+            </View>
           </View>
-          <View style={styles.control}>
-            <Button
-              title={playing ? 'Pause' : 'Play'}
-              variant="secondary"
-              disabled={atEnd && finished}
-              onPress={() => setAutoplay(!playing)}
-            />
-          </View>
-          <View style={styles.control}>
-            <Button title="Next" disabled={atEnd && finished} onPress={() => { setAutoplay(false); forward(); }} />
-          </View>
-        </View>
-        {atEnd && frame.end === 'mate' && (
-          <Text style={styles.body}>
-            That’s the whole method. It works from any position: try a new one, or play it yourself against the engine.
-          </Text>
+        ) : (
+          mated && <Txt color={theme.textDim}>That’s the whole method, and it works from any position. Now try it yourself.</Txt>
         )}
         <Button
-          title="Show me from a new position"
-          variant="secondary"
-          onPress={() => begin(randomStart(technique.pieces), 'A new position. ' + INTRO)}
-        />
-        <Button
           title={fromDrill ? 'Back to the drill' : 'Try it yourself'}
-          variant={frame.end === 'mate' ? 'primary' : 'secondary'}
+          variant={mated ? 'primary' : 'secondary'}
           onPress={() => (fromDrill ? router.back() : router.push(`/train/endgame/${technique.endgameId}`))}
         />
-      </View>
+        <Button
+          title="Show me another position"
+          variant="quiet"
+          onPress={() => begin(randomStart(technique.pieces), 'A new position. ' + INTRO)}
+        />
+      </Column>
 
-      <View style={styles.column}>
-        <View style={styles.card}>
-          <Text style={styles.label}>The idea</Text>
-          <Text style={styles.body}>{technique.idea}</Text>
-        </View>
-        <View style={styles.card}>
-          <Text style={styles.label}>The method, every move</Text>
+      <Column>
+        <Section title="The idea" note={technique.idea} />
+        <Section title="Every move, ask in this order" note="The first one that fits is your move." />
+        <View>
           {technique.recipe.map((r, i) => (
             <View key={r.name} style={[styles.recipe, step === i && styles.recipeOn]} testID={step === i ? 'recipe-current' : undefined}>
-              <Text style={[styles.recipeName, step === i && { color: theme.accent }]}>
+              <Txt variant="heading" color={step === i ? theme.accent : theme.text}>
                 {i + 1}. {r.name}
-              </Text>
-              <Text style={styles.dimText}>{r.text}</Text>
+              </Txt>
+              <Txt color={theme.textDim}>{r.text}</Txt>
             </View>
           ))}
-          <Text style={styles.dimText}>Check them in order. The first one that fits is your move.</Text>
         </View>
-        <View style={styles.card}>
-          <Text style={styles.label}>Words to know</Text>
-          {technique.terms.map((t) => (
-            <Text key={t.term} style={styles.dimText}>
-              <Text style={styles.term}>{t.term}: </Text>
-              {t.meaning}
-            </Text>
-          ))}
-        </View>
-      </View>
-    </ScrollView>
+        <Section title="Words to know" />
+        {technique.terms.map((t) => (
+          <View key={t.term}>
+            <Txt variant="label">{t.term}</Txt>
+            <Txt color={theme.textDim}>{t.meaning}</Txt>
+          </View>
+        ))}
+      </Column>
+    </BoardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: space.md, gap: space.md, paddingBottom: space.xxl },
-  column: { width: '100%', maxWidth: 560, gap: space.sm },
-  title: { color: theme.text, ...type.title },
-  body: { color: theme.text, ...type.body },
-  dim: { color: theme.textDim, ...type.small },
-  dimText: { color: theme.textDim, ...type.small },
-  label: { color: theme.accent, ...type.label },
-  meta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  note: { borderLeftWidth: 3, borderLeftColor: theme.accent, paddingLeft: space.md, minHeight: 44, justifyContent: 'center' },
-  noteKing: { borderLeftColor: theme.border },
-  noteText: { color: theme.text, ...type.body },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  fill: { flex: 1 },
   controls: { flexDirection: 'row', gap: space.sm },
-  control: { flex: 1 },
-  card: { backgroundColor: theme.panel, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
-  recipe: { borderLeftWidth: 3, borderLeftColor: 'transparent', paddingLeft: space.sm, gap: 2 },
-  recipeOn: { borderLeftColor: theme.accent },
-  recipeName: { color: theme.text, ...type.heading, fontSize: 15 },
-  term: { color: theme.text, fontWeight: '700' },
+  // The current step fills past the column, so its words stay in line with the rest.
+  recipe: { padding: space.md, marginHorizontal: -space.md, borderRadius: radius.md },
+  recipeOn: { backgroundColor: theme.panel },
 });
