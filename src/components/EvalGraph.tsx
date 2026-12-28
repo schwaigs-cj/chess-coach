@@ -4,7 +4,7 @@ import type { Color } from 'chess.js';
 import { CLASS_COLOR } from '../lib/analysis/explain';
 import { winPercent } from '../lib/analysis/math';
 import type { GameAnalysis } from '../lib/analysis/types';
-import { theme } from '../lib/theme';
+import { radius, size, theme } from '../lib/theme';
 
 type GraphProps = {
   analysis: GameAnalysis;
@@ -36,7 +36,7 @@ export function EvalGraph({ analysis, ply, userColor, width, height = 70, onSele
     >
       <View pointerEvents="none">
         <Svg width={width} height={height}>
-          <Rect width={width} height={height} fill={theme.border} rx={6} />
+          <Rect width={width} height={height} fill={theme.border} rx={radius.sm} />
           <Path d={area} fill={theme.text} />
           <Line x1={0} x2={width} y1={height / 2} y2={height / 2} stroke={theme.textMuted} strokeWidth={1} />
           {marks.map((m) => (
@@ -62,7 +62,7 @@ export function EvalBar({ win, height, flipped }: { win: number; height: number;
   const white = (win / 100) * height;
   return (
     <View
-      style={{ width: 14, height, borderRadius: 4, overflow: 'hidden', backgroundColor: theme.border }}
+      style={{ width: size.evalBar, height, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: theme.border }}
       accessibilityLabel={`White winning chances ${Math.round(win)} percent`}
     >
       <View

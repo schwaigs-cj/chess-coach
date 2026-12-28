@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Button } from '../../components/Button';
+import { Chip } from '../../components/Chip';
+import { CoachBubble } from '../../components/CoachBubble';
 import { PuzzleBoard } from '../../components/PuzzleBoard';
+import { Txt } from '../../components/Txt';
 import { useCoachData } from '../../lib/coach/useCoachData';
 import { difficultyFor, fetchPuzzle, THEMES, type Puzzle } from '../../lib/train/lichessPuzzles';
 import { logActivity } from '../../lib/train/log';
-import { theme as colors } from '../../lib/theme';
+import { size, space, theme as colors } from '../../lib/theme';
+
+/** Room kept for the header, the theme chips, the coach and the buttons. */
+const RESERVED = 420;
 
 /** Fresh puzzles by theme, pitched at the player's level. */
 export default function Puzzles() {
@@ -15,7 +21,7 @@ export default function Puzzles() {
   const [theme, setTheme] = useState(THEMES.some((t) => t.key === params.theme) ? params.theme! : 'mix');
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<boolean | null>(null);
+  const [ended, setEnded] = useState(false);
   const [tally, setTally] = useState({ solved: 0, seen: 0 });
   const request = useRef(0);
 
@@ -24,7 +30,7 @@ export default function Puzzles() {
     async (which: string) => {
       const mine = ++request.current;
       setPuzzle(null);
-      setOutcome(null);
+      setEnded(false);
       setError(null);
       try {
         const next = await fetchPuzzle(which, difficultyFor(band));
@@ -44,25 +50,17 @@ export default function Puzzles() {
     <ScrollView contentContainerStyle={styles.screen}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={styles.chipRow}>
         {THEMES.map((t) => (
-          <Pressable
-            key={t.key}
-            onPress={() => setTheme(t.key)}
-            style={[styles.chip, t.key === theme && styles.chipOn]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: t.key === theme }}
-          >
-            <Text style={[styles.chipText, t.key === theme && styles.chipTextOn]}>{t.label}</Text>
-          </Pressable>
+          <Chip key={t.key} title={t.label} on={t.key === theme} onPress={() => setTheme(t.key)} />
         ))}
       </ScrollView>
 
       {error ? (
         <View style={styles.after}>
-          <Text style={styles.body}>{error}</Text>
+          <CoachBubble text={error} testID="puzzle-error" />
           <Button title="Try again" onPress={() => load(theme)} />
         </View>
       ) : !puzzle ? (
-        <Text style={styles.dim}>Loading a puzzle…</Text>
+        <Txt color={colors.textDim}>Finding you a puzzle…</Txt>
       ) : (
         <>
           <PuzzleBoard
@@ -72,24 +70,30 @@ export default function Puzzles() {
             lastMove={puzzle.lastMove}
             prompt="Find the best move."
             onDone={(clean) => {
-              setOutcome(clean);
               setTally((t) => ({ solved: t.solved + (clean ? 1 : 0), seen: t.seen + 1 }));
               logActivity('puzzle');
             }}
-            reservedHeight={360}
+            onEnd={() => setEnded(true)}
+            reservedHeight={RESERVED}
           />
           <View style={styles.after}>
-            {outcome !== null && (
+            {ended && (
               <>
-                <Text style={styles.dim} testID="puzzle-meta">
-                  Puzzle rating {puzzle.rating} · {tally.solved} of {tally.seen} first try this session
-                </Text>
-                <Button title="Next puzzle" onPress={() => load(theme)} />
+                <Button title="Next puzzle" onPress={() => load(theme)} testID="next-puzzle" />
+                <Txt variant="small" color={colors.textDim} center testID="puzzle-meta">
+                  {tally.solved} of {tally.seen} solved first try · this one is rated {puzzle.rating}
+                </Txt>
               </>
             )}
-            <Pressable onPress={() => Linking.openURL(`https://lichess.org/training/${puzzle.id}`)}>
-              <Text style={styles.credit}>Puzzle {puzzle.id} from Lichess</Text>
-            </Pressable>
+            <Txt
+              variant="small"
+              color={colors.textMuted}
+              center
+              accessibilityRole="link"
+              onPress={() => Linking.openURL(`https://lichess.org/training/${puzzle.id}`)}
+            >
+              Puzzle from Lichess
+            </Txt>
           </View>
         </>
       )}
@@ -98,15 +102,8 @@ export default function Puzzles() {
 }
 
 const styles = StyleSheet.create({
-  screen: { alignItems: 'center', padding: 12, gap: 10 },
+  screen: { alignItems: 'center', padding: space.md, gap: space.lg },
   chips: { flexGrow: 0, maxWidth: '100%' },
-  chipRow: { gap: 8, paddingHorizontal: 4 },
-  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.surface },
-  chipOn: { backgroundColor: colors.accent },
-  chipText: { color: colors.textDim, fontSize: 14, fontWeight: '700' },
-  chipTextOn: { color: colors.accentText },
-  body: { color: colors.text, fontSize: 15, lineHeight: 22 },
-  dim: { color: colors.textDim, fontSize: 14 },
-  credit: { color: colors.textDim, fontSize: 12, textAlign: 'center', textDecorationLine: 'underline' },
-  after: { width: '100%', maxWidth: 560, gap: 10 },
+  chipRow: { gap: space.sm },
+  after: { width: '100%', maxWidth: size.column, gap: space.md },
 });

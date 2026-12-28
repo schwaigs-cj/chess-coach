@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Chess, type Color } from 'chess.js';
 import { Button } from './Button';
 import { Chessboard, type BoardMove } from './Chessboard';
 import type { Arrow } from './BoardArrows';
-import { describeMove } from '../lib/lessons/lesson';
-import { explainSolution, explainWrong, hintFor } from '../lib/train/feedback';
-import { theme } from '../lib/theme';
+import { CoachBubble, type CoachTone } from './CoachBubble';
+import { explainSolution, explainStep, explainWrong, hintFor } from '../lib/train/feedback';
+import { SHORT_SCREEN, size as sizes, space } from '../lib/theme';
 
 type Props = {
   fen: string;
@@ -27,15 +27,17 @@ type Props = {
   explainTry?: (uci: string) => string | undefined;
   /** Called once, as soon as the outcome is known. `clean` = no wrong tries, no reveal. */
   onDone: (clean: boolean) => void;
+  /** Called when the puzzle is over: solved, or the answer shown. A wrong try calls `onDone` but isn't the end. */
+  onEnd?: () => void;
   reservedHeight?: number;
 };
 
 const uciOf = (move: { from: string; to: string; promotion?: string }) => move.from + move.to + (move.promotion ?? '');
 
 /** One puzzle. Remount (change `key`) for the next. */
-export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, explainTry, onDone, reservedHeight = 300 }: Props) {
+export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, explainTry, onDone, onEnd, reservedHeight = 300 }: Props) {
   const { width, height } = useWindowDimensions();
-  const size = Math.floor(Math.max(240, Math.min(width - 24, height - reservedHeight, 560)) / 8) * 8;
+  const size = Math.floor(Math.max(240, Math.min(width - 2 * space.md, height - reservedHeight, sizes.column)) / 8) * 8;
   const userColor = fen.split(' ')[1] as Color;
 
   const [position, setPosition] = useState(fen);
@@ -57,6 +59,7 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, explainTry
 
   function finish(clean: boolean, as: 'solved' | 'revealed') {
     setState(as);
+    onEnd?.();
     if (reported.current) return;
     reported.current = true;
     onDone(clean);
@@ -80,7 +83,7 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, explainTry
       setNote(explainSolution(fen, line.current));
       return finish(mistakes.current === 0, 'solved');
     }
-    setNote(describeMove(from, uci, true));
+    setNote(explainStep(from, uci));
     setState('checking');
     later(() => {
       line.current.push(solution[next]);
@@ -143,18 +146,18 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, explainTry
   }
 
   const done = state === 'solved' || state === 'revealed';
-  const message =
-    state === 'solved'
-      ? mistakes.current === 0
-        ? 'Correct!'
-        : 'Solved.'
-      : state === 'revealed'
-        ? 'The move is shown on the board.'
-        : state === 'wrong'
-          ? 'Not that one. Try again.'
-          : state === 'checking'
-            ? '…'
-            : prompt;
+  const side = `You’re playing ${userColor === 'w' ? 'White' : 'Black'}.`;
+  const bubble = ((): { text: string; label?: string; tone: CoachTone } => {
+    if (state === 'solved') return { text: note, label: mistakes.current === 0 ? 'You found it' : 'Solved', tone: 'correct' };
+    if (state === 'revealed') return { text: note, label: 'The best move', tone: 'correct' };
+    if (state === 'wrong') return { text: note, label: 'Not quite', tone: 'incorrect' };
+    if (hintSquare) return { text: note, label: 'Hint', tone: 'hint' };
+    // Mid-puzzle the note is about the move just played, so it stays up while the reply comes in.
+    if (note !== '' && step + 1 < solution.length) return { text: note, label: 'Good move', tone: 'correct' };
+    if (note !== '') return { text: `${note} What’s next?`, label: 'Good move', tone: 'correct' };
+    return { text: `${prompt} ${side}`, tone: 'neutral' };
+  })();
+  const checking = state === 'checking' && note === '';
 
   return (
     <View style={styles.wrap}>
@@ -169,30 +172,15 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, explainTry
         hints={hint}
         highlights={hintSquare ? [hintSquare] : undefined}
       />
-      <View style={[styles.panel, { width: size }]}>
-        <Text
-          style={[styles.message, state === 'solved' && styles.good, state === 'wrong' && styles.bad]}
-          testID="puzzle-status"
-        >
-          {message}
-        </Text>
-        {note !== '' && (
-          <Text style={styles.note} testID="puzzle-note">
-            {note}
-          </Text>
-        )}
-        {!done && (
-          <Text style={styles.dim}>{userColor === 'w' ? 'White' : 'Black'} to move.</Text>
-        )}
+      <View style={[styles.panel, { width: Math.min(width - 2 * space.md, sizes.column) }]}>
+        <CoachBubble {...(checking ? { text: 'Let me check that move…' } : bubble)} compact={height < SHORT_SCREEN} testID="puzzle-status" />
         {!done && (
           <View style={styles.row}>
-            {!hintSquare && (
-              <View style={styles.cell}>
-                <Button title="Hint" variant="secondary" onPress={showHint} />
-              </View>
-            )}
             <View style={styles.cell}>
-              <Button title="Show the answer" variant="secondary" onPress={reveal} />
+              <Button title="Show me" variant="quiet" onPress={reveal} testID="puzzle-reveal" />
+            </View>
+            <View style={styles.cell}>
+              <Button title="Hint" variant="secondary" onPress={showHint} disabled={!!hintSquare} testID="puzzle-hint" />
             </View>
           </View>
         )}
@@ -202,13 +190,8 @@ export function PuzzleBoard({ fen, solution, lastMove, prompt, judge, explainTry
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 10 },
-  panel: { gap: 8 },
-  message: { color: theme.text, fontSize: 18, fontWeight: '700' },
-  good: { color: theme.accent },
-  bad: { color: theme.danger },
-  dim: { color: theme.textDim, fontSize: 14 },
-  note: { color: theme.text, fontSize: 15, lineHeight: 22 },
-  row: { flexDirection: 'row', gap: 8 },
+  wrap: { alignItems: 'center', gap: space.lg },
+  panel: { gap: space.lg },
+  row: { flexDirection: 'row', gap: space.md },
   cell: { flex: 1 },
 });

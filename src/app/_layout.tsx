@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { EngineHost } from '../components/EngineHost';
 import { LaunchScreen } from '../components/LaunchScreen';
-import { Logo } from '../components/Logo';
+import { HomeButton } from '../components/Logo';
 import { AuthProvider } from '../lib/auth';
 import { theme } from '../lib/theme';
 
@@ -15,15 +15,21 @@ export default function RootLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: theme.panel },
           headerTintColor: theme.text,
+          headerUserInterfaceStyle: 'dark',
+          headerBackButtonDisplayMode: 'minimal',
+          headerRight: () => <HomeButton />,
           contentStyle: { backgroundColor: theme.bg },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Blunder Buster', headerTitle: () => <Logo /> }} />
+        <Stack.Screen name="index" options={{ title: 'Blunder Buster', headerShown: false }} />
+        <Stack.Screen name="welcome" options={{ title: 'Welcome', headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="menu" options={{ title: 'Menu', headerShown: false }} />
         <Stack.Screen name="placement" options={{ title: 'Find your level' }} />
         <Stack.Screen name="play" options={{ title: 'Play the bot' }} />
         <Stack.Screen name="accounts" options={{ title: 'Linked accounts' }} />
         <Stack.Screen name="games" options={{ title: 'Your games' }} />
-        <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
+        <Stack.Screen name="game/[id]" options={{ title: 'Game review', headerShown: false }} />
+        <Stack.Screen name="game/full/[id]" options={{ title: 'Full game' }} />
         <Stack.Screen name="insights" options={{ title: 'Insights' }} />
         <Stack.Screen name="plan" options={{ title: 'Study plan' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
@@ -37,7 +43,7 @@ export default function RootLayout() {
         <Stack.Screen name="train/endgames" options={{ title: 'Endgames' }} />
         <Stack.Screen name="train/endgame/[id]" options={{ title: 'Endgame' }} />
         <Stack.Screen name="train/technique/[id]" options={{ title: 'Show me' }} />
-        <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
+        <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal', headerRight: undefined }} />
       </Stack>
       <LaunchScreen />
     </AuthProvider>

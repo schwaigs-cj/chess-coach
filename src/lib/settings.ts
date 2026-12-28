@@ -20,7 +20,7 @@ export async function saveSettings(settings: Settings) {
 }
 
 /** Every key the app keeps in simple storage, for "delete my data". */
-export const STORAGE_KEYS = [KEY, 'placement.v1', 'accounts.v1', 'srs.v1', 'trainlog.v1'];
+export const STORAGE_KEYS = ['tour.v1', KEY, 'placement.v1', 'accounts.v1', 'srs.v1', 'trainlog.v1'];
 
 /** Changes some settings, keeping whatever else is saved. */
 export async function updateSettings(patch: Partial<Settings>) {
