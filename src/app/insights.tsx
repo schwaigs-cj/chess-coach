@@ -195,7 +195,7 @@ export default function Insights() {
             These games carry no clock data, so time management isn’t assessed.
           </Txt>
         )}
-        <Button title="Practise endgames" variant="secondary" onPress={() => router.push('/train/endgames')} />
+        <Button title="Practice endgames" variant="secondary" onPress={() => router.push('/train/endgames')} />
       </Card>
 
       <View style={styles.plan}>

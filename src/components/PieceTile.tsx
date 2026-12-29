@@ -11,7 +11,7 @@ const shape = (piece: PieceSymbol, ink: string, tile: string) =>
 
 type Props = { piece: PieceSymbol; /** One of `theme.feature`. */ color: string; title: string; onPress: () => void; testID?: string };
 
-/** A way to practise on Home: a block of the feature's colour with a big, faint piece running off its corner. Two go to a row. */
+/** A way to practice on Home: a block of the feature's colour with a big, faint piece running off its corner. Two go to a row. */
 export function PieceTile({ piece, color, title, onPress, testID }: Props) {
   return (
     <Pressable

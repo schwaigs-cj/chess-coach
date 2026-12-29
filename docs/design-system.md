@@ -124,7 +124,7 @@ iPhone cuts the top off tighter lines, and browsers don't, so it never shows on 
   what will be there and gives the one button that gets it.
 - **MiniBoard, PositionRow**: a real position as a picture, alone and as a list row. `src/lib/scenes` picks the position and the part of the board to show.
 - **Stats**: up to three numbers with what they count. **RatingBar**: the rating between two
-  round numbers. **PieceTile**: a way to practise on Home, just a name
+  round numbers. **PieceTile**: a way to practice on Home, just a name
   and its piece, large and faint. **Field**: a text box. **TextLink**: a small action beside the main one.
 - **Progress and bars**: `border` track, `accent` fill; a grade colour when the bar shows a grade.
 

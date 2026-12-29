@@ -60,7 +60,7 @@ describe('the box', () => {
 const SLOW = 60_000;
 
 describe.each(TECHNIQUES)('$title', (technique) => {
-  it('has a drill to practise it', () => {
+  it('has a drill to practice it', () => {
     const drill = ENDGAMES.find((e) => e.id === technique.endgameId);
     expect(drill?.fen).toBe(technique.startFen);
   });

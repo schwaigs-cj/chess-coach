@@ -19,7 +19,7 @@ import { size, space, theme } from '../../lib/theme';
 const STAGE: Record<Stage, { label: string; color: string }> = {
   new: { label: 'New', color: theme.textDim },
   learned: { label: 'Learned', color: theme.feature.openings },
-  practising: { label: 'Practising', color: theme.lesson },
+  practicing: { label: 'Practicing', color: theme.lesson },
   mastered: { label: 'Mastered', color: theme.accent },
 };
 
@@ -29,7 +29,7 @@ const ROWS = 3;
 const moveNo = (l: Lesson) => l.moveNumber.replace(/[.…]$/, '');
 
 const learn = (id: string): Href => ({ pathname: '/train/lesson', params: { ids: id } });
-const practise = (ids: string[]): Href => ({ pathname: '/train/lesson', params: { ids: ids.join(','), mode: 'practice' } });
+const practice = (ids: string[]): Href => ({ pathname: '/train/lesson', params: { ids: ids.join(','), mode: 'practice' } });
 
 /** Your blunders as a course: units by kind of mistake, Learn → Practice → Mixed review. */
 export default function Lessons() {
@@ -46,7 +46,7 @@ export default function Lessons() {
         text={
           data.analysed > 0
             ? 'There’s nothing to learn from yet: no mistakes in your analysed games. Analyse more games and lessons will appear here.'
-            : 'See what went wrong, find the move that fixes it, then practise it from memory. Analyse a few games to get started.'
+            : 'See what went wrong, find the move that fixes it, then practice it from memory. Analyse a few games to get started.'
         }
       >
         <Button
@@ -88,8 +88,8 @@ export default function Lessons() {
             </View>
           </View>
           <Button
-            title={next.kind === 'practice' ? 'Practise from memory' : 'Start this lesson'}
-            onPress={() => router.push(next.kind === 'practice' ? practise(next.ids) : learn(next.id))}
+            title={next.kind === 'practice' ? 'Practice from memory' : 'Start this lesson'}
+            onPress={() => router.push(next.kind === 'practice' ? practice(next.ids) : learn(next.id))}
           />
         </Card>
       )}
@@ -110,13 +110,13 @@ export default function Lessons() {
         )}
       </View>
 
-      <Section title="Practise what you’ve learned" />
+      <Section title="Practice what you’ve learned" />
       <ListGroup plain>
         <ListRow
           title="From memory"
           detail={learnedCount === 0 ? 'Learn one lesson to unlock' : due.length ? `${due.length} due now` : 'Nothing is due right now'}
           off={learnedCount === 0 ? 'locked' : due.length ? undefined : 'idle'}
-          onPress={() => router.push(practise(due.slice(0, PRACTICE_SET)))}
+          onPress={() => router.push(practice(due.slice(0, PRACTICE_SET)))}
         />
         <ListRow
           title="Mixed review"
@@ -181,7 +181,7 @@ function UnitLessons({ unit, lessons, stage, expanded, onToggle }: UnitProps) {
             title={`Move ${moveNo(lesson)} against ${lesson.opponent}`}
             detail={`${lesson.played.san} was a ${lesson.cls === 'blunder' ? 'blunder' : 'mistake'}`}
             state={s === 'new' ? undefined : { text: STAGE[s].label, color: STAGE[s].color }}
-            onPress={() => router.push(s === 'new' || s === 'learned' ? learn(lesson.id) : practise([lesson.id]))}
+            onPress={() => router.push(s === 'new' || s === 'learned' ? learn(lesson.id) : practice([lesson.id]))}
           />
         );
       })}

@@ -6,7 +6,7 @@ import type { CoachMove, HeavyPiece, StepKind } from './boxMate';
 export type Technique = {
   id: string;
   title: string;
-  /** The drill in ENDGAMES that practises it. */
+  /** The drill in ENDGAMES that practices it. */
   endgameId: string;
   pieces: HeavyPiece[];
   /** The whole idea in one sentence. */

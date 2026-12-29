@@ -203,14 +203,14 @@ describe('progress', () => {
   const [a, b, c] = lessons.map((l) => l.id);
   const now = 1_000_000_000;
 
-  it('moves from new to learned to practising to mastered', () => {
+  it('moves from new to learned to practicing to mastered', () => {
     expect(stageOf(a, {}, {})).toBe('new');
     expect(stageOf(a, { [a]: { learnedAt: 1, practiced: 0, perfect: 0 } }, {})).toBe('learned');
-    expect(stageOf(a, {}, { [a]: { due: 0, intervalDays: 1, reps: 1, lapses: 0 } })).toBe('practising');
+    expect(stageOf(a, {}, { [a]: { due: 0, intervalDays: 1, reps: 1, lapses: 0 } })).toBe('practicing');
     expect(stageOf(a, {}, { [a]: { due: 0, intervalDays: 3, reps: 2, lapses: 0 } })).toBe('mastered');
   });
 
-  it('practises what is due before teaching something new', () => {
+  it('practices what is due before teaching something new', () => {
     const progress = { [a]: { learnedAt: 1, practiced: 0, perfect: 0 } };
     expect(nextStep(lessons, progress, {}, now)).toEqual({ kind: 'practice', ids: [a] });
     const deck = { [a]: { due: now + 1, intervalDays: 1, reps: 1, lapses: 0 } };

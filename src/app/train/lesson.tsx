@@ -127,7 +127,7 @@ function NextButton({ next }: { next: ReturnType<typeof nextStep> }) {
   if (!next) return null;
   return next.kind === 'practice' ? (
     <Button
-      title={`Next: practise ${next.ids.length} more`}
+      title={`Next: practice ${next.ids.length} more`}
       onPress={() => router.replace({ pathname: '/train/lesson', params: { ids: next.ids.join(','), mode: 'practice' } })}
     />
   ) : (
@@ -533,7 +533,7 @@ function LessonRun({ lesson, mode, position, nextLesson, onFinished }: RunProps)
               <Txt variant="coach">Next game: {lesson.text.takeaway}</Txt>
             </Card>
             <Button
-              title="Practise it from memory"
+              title="Practice it from memory"
               onPress={() => router.replace({ pathname: '/train/lesson', params: { ids: lesson.id, mode: 'practice' } })}
             />
             {nextLesson && (
