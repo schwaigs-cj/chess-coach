@@ -15,8 +15,8 @@ export type LessonRecord = {
 };
 export type LessonProgress = Record<string, LessonRecord>;
 
-/** new → learned (walk-through done) → practising (tried from memory) → mastered. */
-export type Stage = 'new' | 'learned' | 'practising' | 'mastered';
+/** new → learned (walk-through done) → practicing (tried from memory) → mastered. */
+export type Stage = 'new' | 'learned' | 'practicing' | 'mastered';
 
 const KEY = 'lessons.v1';
 
@@ -50,7 +50,7 @@ export const clearProgress = () => AsyncStorage.removeItem(KEY);
 export function stageOf(id: string, progress: LessonProgress, deck: Deck): Stage {
   const card = deck[id];
   if (card && card.intervalDays >= MASTERED_DAYS) return 'mastered';
-  if (card || progress[id]?.practiced) return 'practising';
+  if (card || progress[id]?.practiced) return 'practicing';
   if (progress[id]?.learnedAt) return 'learned';
   return 'new';
 }
@@ -85,7 +85,7 @@ export function summarise(lessons: Lesson[], progress: LessonProgress, deck: Dec
   return { total: lessons.length, discovered, mastered, due: practiceQueue(lessons, progress, deck, now).length, perfect, points };
 }
 
-/** Lessons ready to practise: due reviews first, then learned ones never practised. */
+/** Lessons ready to practice: due reviews first, then learned ones never practiced. */
 export function practiceQueue(lessons: Lesson[], progress: LessonProgress, deck: Deck, now = Date.now()) {
   const known = lessons.filter((l) => stageOf(l.id, progress, deck) !== 'new').map((l) => l.id);
   return queue(known, deck, now);
@@ -94,7 +94,7 @@ export function practiceQueue(lessons: Lesson[], progress: LessonProgress, deck:
 export type NextStep = { kind: 'practice'; ids: string[] } | { kind: 'learn'; id: string } | null;
 
 /**
- * What the big "Continue" button does: practise what's due first (memory
+ * What the big "Continue" button does: practice what's due first (memory
  * fades), otherwise learn the next new lesson in teaching order.
  */
 export function nextStep(ordered: Lesson[], progress: LessonProgress, deck: Deck, now = Date.now()): NextStep {
