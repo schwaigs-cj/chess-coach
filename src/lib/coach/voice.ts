@@ -4,8 +4,8 @@ import * as Speech from 'expo-speech';
 import { loadSettings, updateSettings } from '../settings';
 import { cloudVoiceReady, fetchCloudSpeech, playCloudAudio, stopCloudAudio, unlockCloudAudio } from './cloudVoice';
 
-// The coach's voice. On the web, signed-in players hear a natural cloud voice
-// (Google Cloud Text-to-Speech, see cloudVoice.ts) when it is set up; everyone
+// The coach's voice. Signed-in players hear a natural cloud voice (Google
+// Cloud Text-to-Speech, see cloudVoice.ts and cloudVoice.native.ts); everyone
 // else, and everyone whenever that fails, hears the device's own text-to-speech
 // voice (expo-speech on iPhone, the browser's speech synthesis on the web). All
 // are stock voices: nothing recorded or cloned. The words come from script.ts, and the same text is always on
@@ -80,10 +80,9 @@ let turn = 0;
 /** Stops whatever the coach is saying. */
 export function stopSpeaking() {
   turn++;
-  if (onWeb) {
-    webSynth()?.cancel();
-    stopCloudAudio();
-  } else Speech.stop().catch(() => undefined);
+  stopCloudAudio();
+  if (onWeb) webSynth()?.cancel();
+  else Speech.stop().catch(() => undefined);
 }
 
 /**
@@ -91,8 +90,8 @@ export function stopSpeaking() {
  * speech engine, so lines spoken later from timers are allowed to play.
  */
 export function unlockVoice() {
-  if (!onWeb) return;
   unlockCloudAudio();
+  if (!onWeb) return;
   const synth = webSynth();
   if (synth && !synth.speaking) synth.speak(new SpeechSynthesisUtterance(''));
 }
@@ -104,7 +103,7 @@ export function speak(text: string, callbacks: Callbacks = {}) {
   if (!text) return;
   stopSpeaking();
   const mine = turn;
-  if (onWeb && cloudVoiceReady()) {
+  if (cloudVoiceReady()) {
     fetchCloudSpeech(text).then(async (url) => {
       if (mine !== turn) return;
       if (url && (await playCloudAudio(url, callbacks))) return;

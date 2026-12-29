@@ -41,6 +41,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#1E0B27"
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Blunder Buster plays its coach's voice and never records audio.",
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
       ]
     ],
     "extra": {
