@@ -20,7 +20,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     'Chess.com and Lichess',
-    'When you link an account, the app asks those sites for the public games and ratings of the username you typed. It never asks for or sees your password there. Puzzles are fetched from Lichess.',
+    'When you link an account, and when you open the app after that, it asks those sites for the public games and ratings of the username you typed. It never asks for or sees your password there. Puzzles are fetched from Lichess.',
   ],
   [
     'The AI coach',

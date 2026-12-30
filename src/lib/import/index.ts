@@ -1,6 +1,6 @@
 import { backUpGames } from '../sync';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { countGames, deleteGames, putGames } from '../gameStore';
+import { countGames, deleteGames, getAllGames, putGames } from '../gameStore';
 import { fetchChessComGames, fetchChessComRatings } from './chesscom';
 import { fetchLichessGames, fetchLichessRatings } from './lichess';
 import type { LinkedAccount, Progress, Source } from './types';
@@ -25,27 +25,51 @@ async function saveAccounts(accounts: Accounts) {
 }
 
 /**
+ * Each sync looks this far behind the last one. The sites can take hours to
+ * list a finished game, so asking only for games since the last check would
+ * miss those for good.
+ */
+const OVERLAP_MS = 2 * 24 * 60 * 60_000;
+
+// One sync at a time, so an automatic one and a tap on the button don't overlap.
+let lastSync: Promise<unknown> = Promise.resolve();
+
+/**
  * Links an account (or refreshes one already linked): fetches current ratings
  * and every game played since the last sync, and stores them on the device.
- * Returns the updated account and how many new games arrived.
+ * Returns the updated account and how many new games arrived, or null if the
+ * account was unlinked in the meantime.
  */
-export async function syncAccount(source: Source, username: string, onProgress: Progress) {
-  const accounts = await loadAccounts();
-  const existing = accounts[source];
+export function syncAccount(source: Source, username: string, onProgress: Progress) {
+  const sync = lastSync.then(() => runSync(source, username, onProgress));
+  lastSync = sync.catch(() => {});
+  return sync;
+}
+
+const isUser = (account: LinkedAccount | undefined, username: string) =>
+  account?.username.toLowerCase() === username.trim().toLowerCase();
+
+async function runSync(source: Source, username: string, onProgress: Progress) {
+  const existing = (await loadAccounts())[source];
   // Switching to a different username starts that site over.
-  const sameUser = existing?.username.toLowerCase() === username.trim().toLowerCase();
+  const sameUser = isUser(existing, username);
   if (existing && !sameUser) await deleteGames(source);
-  const since = sameUser ? existing?.lastSyncedAt : undefined;
+  const since = existing && sameUser ? existing.lastSyncedAt - OVERLAP_MS : undefined;
   const startedAt = Date.now();
 
   onProgress('Checking account…');
   const ratings =
     source === 'chesscom' ? await fetchChessComRatings(username) : await fetchLichessRatings(username);
-  const games =
+  const fetched =
     source === 'chesscom'
       ? await fetchChessComGames(username, since, onProgress)
       : await fetchLichessGames(username, since, onProgress);
 
+  // Unlinked, or everything deleted, while the games were on their way: keep it that way.
+  if (sameUser && !isUser((await loadAccounts())[source], username)) return null;
+
+  const stored = new Set((await getAllGames()).map((game) => game.id));
+  const games = fetched.filter((game) => !stored.has(game.id));
   onProgress(`Saving ${games.length} games…`);
   await putGames(games);
 
