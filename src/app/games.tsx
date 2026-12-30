@@ -12,6 +12,7 @@ import { analysisAvailable, cancelAnalysis, useAnalysisQueue } from '../lib/anal
 import type { GameAnalysis } from '../lib/analysis/types';
 import { getAllAnalyses, getAllGames } from '../lib/gameStore';
 import type { ImportedGame } from '../lib/import';
+import { useSyncVersion } from '../lib/import/autoSync';
 import { gameScene } from '../lib/scenes/scenes';
 import { size, space, theme } from '../lib/theme';
 
@@ -55,6 +56,7 @@ export default function Games() {
   const [games, setGames] = useState<ImportedGame[] | null>(null);
   const [analyses, setAnalyses] = useState<Map<string, GameAnalysis>>(new Map());
   const queue = useAnalysisQueue();
+  const synced = useSyncVersion();
 
   const loadAnalyses = useCallback(
     () => getAllAnalyses().then((list) => setAnalyses(new Map(list.map((a) => [a.gameId, a])))),
@@ -70,6 +72,11 @@ export default function Games() {
   useEffect(() => {
     if (queue.version > 0) loadAnalyses();
   }, [queue.version, loadAnalyses]);
+
+  // Show games that arrive by themselves while the list is open.
+  useEffect(() => {
+    if (synced > 0) getAllGames().then(setGames);
+  }, [synced]);
 
   const insets = useSafeAreaInsets();
 

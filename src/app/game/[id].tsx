@@ -69,7 +69,7 @@ export default function GameReview() {
       </View>
 
       {game === undefined ? null : game === null ? (
-        <Message text="This game isn’t on this device. Sync your account to import it." />
+        <Message text="This game isn’t on this device. Link the account it was played on to import it." />
       ) : !analysis ? (
         <Message
           text={

@@ -16,11 +16,15 @@ import {
   type LinkedAccount,
   type Source,
 } from '../lib/import';
+import { useSyncVersion } from '../lib/import/autoSync';
 import { useAuth } from '../lib/auth';
 import { getAllGames, putGames } from '../lib/gameStore';
 import { levelOf } from '../lib/coach/level';
 import { fetchBackedUpGames } from '../lib/sync';
 import { space, theme } from '../lib/theme';
+
+const formatTime = (ms: number) =>
+  new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 const capitalise = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -32,11 +36,18 @@ function AccountCard({ source, initial, primary }: { source: Source; initial?: L
   const [error, setError] = useState<string | null>(null);
   const [levelNote, setLevelNote] = useState<string | null>(null);
 
+  const synced = useSyncVersion();
+  useEffect(() => {
+    if (synced > 0) loadAccounts().then((accounts) => setAccount(accounts[source]));
+  }, [synced, source]);
+
   async function sync(name: string) {
     setBusy(true);
     setError(null);
     try {
-      const { account: updated, added } = await syncAccount(source, name, setMessage);
+      const result = await syncAccount(source, name, setMessage);
+      if (!result) return setMessage(null);
+      const { account: updated, added } = result;
       setAccount(updated);
       setMessage(added === 0 ? 'Up to date. No new games.' : `Imported ${added} new games.`);
       const level = levelOf(Object.values(await loadAccounts()), null, await getAllGames());
@@ -77,9 +88,12 @@ function AccountCard({ source, initial, primary }: { source: Source; initial?: L
           ) : (
             <Txt color={theme.textDim}>No rated games yet.</Txt>
           )}
+          <Txt variant="small" color={theme.textDim} testID={`synced-${source}`}>
+            New games come in by themselves when you open the app. Last checked {formatTime(account.lastSyncedAt)}.
+          </Txt>
           <Button
-            title={busy ? 'Getting your games…' : 'Get new games'}
-            variant={levelNote ? 'secondary' : 'primary'}
+            title={busy ? 'Getting your games…' : 'Check now'}
+            variant="secondary"
             onPress={() => sync(account.username)}
             disabled={busy}
           />

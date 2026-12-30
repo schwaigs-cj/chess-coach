@@ -23,7 +23,7 @@ npm run typecheck
 - **Placement** – three to five games against an adaptive bot give an estimated rating.
 - **Play** – bot from 400 to 2800, standard time controls, premoves, right-click arrows.
 - **Import** – games and ratings from Chess.com and Lichess by username (both are public
-  APIs; no password involved).
+  APIs; no password involved). New games come in by themselves when the app opens.
 - **Review** – every game analysed by Stockfish on the device: evaluation bar and graph,
   accuracy, each move graded, mistakes labelled (hung piece, fork, missed mate…) with the
   better move shown on the board. No daily limit.

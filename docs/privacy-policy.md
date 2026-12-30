@@ -17,9 +17,9 @@ follow you across devices. This is held by our database provider, Supabase.
 address and profile picture from Google, and use them only to create and identify your
 account. We do not access any other Google data.
 
-**Chess.com and Lichess.** When you link an account, the app asks those sites for the public
-games and ratings of the username you typed. It never asks for or sees your password there.
-Puzzles are fetched from Lichess.
+**Chess.com and Lichess.** When you link an account, and when you open the app after that,
+it asks those sites for the public games and ratings of the username you typed. It never asks
+for or sees your password there. Puzzles are fetched from Lichess.
 
 **The AI coach.** If you ask the AI coach for a note, the statistics or the position it is
 commenting on are sent to Anthropic to write the reply. Your email and name are not included.

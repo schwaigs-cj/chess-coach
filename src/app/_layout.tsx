@@ -9,6 +9,7 @@ import { LaunchScreen } from '../components/LaunchScreen';
 import { HomeButton } from '../components/Logo';
 import { AuthProvider } from '../lib/auth';
 import { loadBoardColor } from '../lib/boardColor';
+import { useAutoSync } from '../lib/import/autoSync';
 import { theme, type } from '../lib/theme';
 
 export default function RootLayout() {
@@ -20,6 +21,7 @@ export default function RootLayout() {
   useEffect(() => {
     loadBoardColor().finally(() => setReady(true));
   }, []);
+  useAutoSync();
   if ((!loaded && !failed) || !ready) return null;
 
   return (
